@@ -1486,7 +1486,7 @@
           <div class="grid-36-wrap" style="margin-top:12px">
             <div class="grid-36">${missions.map((m, idx) => missionCard(m, idx, bingo)).join('')}</div>
           </div>
-          <div class="small" style="margin-top:8px">특별 미션은 3열/중앙에 배치되며, 사진이 등록된 칸을 누르면 사진과 학생이 작성한 설명을 볼 수 있습니다.</div>
+          <div class="small" style="margin-top:8px">미완료 칸을 누르면 자유패스를 부여할 수 있고, 자유패스 칸을 다시 누르면 취소할 수 있습니다. (사진 등록 칸은 상세 보기)</div>
         </section>
 
         <section class="panel">
@@ -1571,12 +1571,18 @@
 
       if (state.user.role === 'Teacher') {
         const isSpecial = m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT;
-        if (!isSpecial && !m.freePassAt) {
+        if (isSpecial) {
+          toast('특별 미션은 자유패스를 적용할 수 없습니다.');
+          return;
+        }
+        if (m.freePassAt) {
+          if (confirm(`"${m.title}" 미션의 자유패스를 취소하고 미완료 상태로 되돌릴까요?`)) {
+            window.cancelFreePass(missionId);
+          }
+        } else {
           if (confirm(`"${m.title}" 미션을 자유패스로 완료 처리할까요?`)) {
             window.freePass(missionId);
           }
-        } else if (isSpecial) {
-          toast('특별 미션은 자유패스를 적용할 수 없습니다.');
         }
         return;
       }
@@ -1814,6 +1820,27 @@
         });
         await updateDoc(doc(db, 'classes', String(classNo)), { missions: nextMissions });
         toast('자유패스로 완료 처리했습니다.');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.cancelFreePass = async function (missionId) {
+      setBusy(true);
+      try {
+        const classNo = state.selectedClass;
+        const nextMissions = (state.classData.missions || []).map(m => {
+          if (m.missionId !== missionId) return m;
+          return {
+            ...m,
+            freePassBy: '',
+            freePassAt: ''
+          };
+        });
+        await updateDoc(doc(db, 'classes', String(classNo)), { missions: nextMissions });
+        toast('자유패스를 취소했습니다.');
       } catch (e) {
         toast(e.message);
       } finally {
