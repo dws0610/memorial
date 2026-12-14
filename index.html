@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b14">
+  <title>OPERATION: MEMORIAL</title>
+  <style>
+    :root {
+      --bg: #080b14;
+      --panel: #101727;
+      --panel2: #0c1220;
+      --line: #253248;
+      --text: #eef3ff;
+      --muted: #91a0b8;
+      --orange: #ffa400;
+      --green: #10c58b;
+      --red: #fb4d56;
+      --blue: #3b82f6;
+      --radius: 17px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 50% -20%, #202b43 0, #080b14 50%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: auto; padding: 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 4px 0 18px; }
+    .brand { font-weight: 900; letter-spacing: 1.8px; font-size: 17px; }
+    .brand small { display: block; color: var(--orange); font-size: 10px; letter-spacing: 1px; margin-top: 3px; }
+    .pill { border: 1px solid var(--line); border-radius: 99px; padding: 7px 11px; color: var(--muted); font-size: 12px; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; box-shadow: 0 0 8px var(--green); }
+    .panel {
+      background: linear-gradient(145deg, #111a2c, #0c1220);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 35px #0004;
+      margin-bottom: 12px;
+    }
+    .login { max-width: 490px; margin: 5vh auto; }
+    .hero { text-align: center; padding: 24px 16px; }
+    .shield { font-size: 38px; }
+    .eyebrow { color: var(--green); font-weight: 850; font-size: 11px; letter-spacing: 2px; }
+    .title { font-size: clamp(27px, 8vw, 40px); font-weight: 950; letter-spacing: 2px; margin: 8px 0; }
+    .title span { color: var(--orange); }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    h3 { font-size: 14px; margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    label { display: block; margin: 12px 0 6px; color: #acbad0; font-size: 12px; font-weight: 750; }
+    input, select, textarea {
+      width: 100%;
+      background: #080d18;
+      color: var(--text);
+      border: 1px solid #2a3850;
+      border-radius: 11px;
+      padding: 12px;
+      font: inherit;
+      outline: none;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    button { border: 0; border-radius: 11px; padding: 11px 14px; font: inherit; font-weight: 800; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .primary { background: var(--orange); color: #17120a; }
+    .secondary { background: #172338; border: 1px solid var(--line); color: var(--text); }
+    .danger { background: #421e2b; border: 1px solid #75303a; color: #ffadb2; }
+    .success-btn { background: #0f3b2e; border: 1px solid #10c58b; color: #6ee7b7; }
+    .full { width: 100%; margin-top: 15px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; }
+    .row .fixed { flex: 0 0 auto; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #080d18;
+      padding: 5px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      margin: 18px auto 6px;
+      max-width: 340px;
+    }
+    .mode-tabs button {
+      padding: 10px 8px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .mode-tabs button.active-student {
+      background: var(--orange);
+      color: #17120a;
+    }
+    .mode-tabs button.active-teacher {
+      background: #1d3557;
+      color: #93c5fd;
+      border: 1px solid var(--blue);
+    }
+
+    .grid-36-wrap { overflow-x: auto; }
+    .grid-36 {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+      min-width: 330px;
+    }
+
+    .mission {
+      position: relative;
+      aspect-ratio: 1/1.08;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #111a2b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4px;
+      color: var(--text);
+    }
+    .mission img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .78; }
+    .mission:after { content: ""; position: absolute; inset: 36% 0 0; background: linear-gradient(transparent, #070b13f2); }
+    .mission .label { position: relative; z-index: 1; margin: 0; text-shadow: 0 2px 4px #000; font-size: 9.5px; line-height: 1.22; word-break: keep-all; }
+    .mission .slot { display: block; color: #c1cde0; font-size: 8.5px; margin-bottom: 2px; }
+    .mission.my-slot {
+      border: 2px solid var(--blue);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
+      background: #13223b;
+    }
+    .mission.my-slot .slot { color: #93c5fd; font-weight: 800; }
+    .mission.other-locked { opacity: .68; }
+    .mission.done { border: 2px solid var(--green); opacity: 1; }
+    .mission.bingo-line {
+      border: 2.5px solid var(--orange);
+      box-shadow: 0 0 12px rgba(255, 164, 0, 0.45);
+    }
+    .mission.bingo-line .check {
+      background: var(--orange);
+      color: #17120a;
+    }
+    .mission.special { border-color: #9b6a12; background: #282116; }
+    .mission.special .label { color: #ffd070; }
+    .mission.bingo-line.special { border-color: #ffe082; box-shadow: 0 0 14px rgba(255, 224, 130, 0.55); }
+    .check {
+      position: absolute; z-index: 2; right: 3px; top: 3px; border-radius: 50%;
+      width: 16px; height: 16px; background: var(--green); color: #032318;
+      font-size: 10px; display: grid; place-items: center; font-weight: 900;
+    }
+    .stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; flex-wrap: wrap; gap: 4px; }
+    .bar { height: 7px; background: #080d18; border-radius: 9px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), #ffd15b); transition: width .25s; }
+    .theme { border-color: #73510c; background: linear-gradient(140deg, #241d12, #101727); }
+    .theme strong { display: block; color: var(--orange); font-size: 11px; margin-bottom: 7px; }
+    .bingo-success {
+      border: 2px solid var(--orange);
+      background: linear-gradient(135deg, rgba(255, 164, 0, 0.2), rgba(16, 197, 139, 0.14));
+      text-align: center;
+    }
+    .bingo-lines-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .line-tag {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
+      background: rgba(255, 164, 0, 0.16); border: 1px solid rgba(255, 164, 0, 0.45); color: #ffd070;
+    }
+    .lock-banner {
+      background: rgba(251, 77, 86, 0.12);
+      border: 1px solid rgba(251, 77, 86, 0.4);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: #fecaca;
+      font-size: 13px;
+    }
+    .open-badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .open-badge.is-open { background: rgba(16, 197, 139, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 197, 139, 0.45); }
+    .open-badge.is-closed { background: rgba(251, 77, 86, 0.18); color: #fca5a5; border: 1px solid rgba(251, 77, 86, 0.45); }
+    .logs { display: grid; gap: 7px; margin-top: 10px; }
+    .log { background: #080d18; border: 1px solid #202d40; border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.5; }
+    .log b { color: #ffc24f; margin-right: 6px; }
+    .submission-card {
+      background: #080d18; border: 1px solid #202d40; border-radius: 12px; padding: 11px;
+      display: grid; gap: 8px;
+    }
+    .submission-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .submission-items { display: grid; gap: 8px; }
+    .submission-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: #0d1526; border: 1px solid #1d2b44; border-radius: 10px; padding: 8px;
+    }
+    .submission-thumb {
+      width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+      flex: 0 0 auto; cursor: pointer; border: 1px solid var(--line);
+    }
+    .submission-body { flex: 1; min-width: 0; font-size: 12px; }
+    .submission-note { color: var(--text); margin-top: 3px; word-break: break-word; }
+    .notice { background: #182338; border-radius: 10px; padding: 10px 12px; color: #afbdd2; font-size: 11px; line-height: 1.55; margin-top: 13px; }
+    .foot { text-align: center; color: #61708a; font-size: 10px; padding: 18px; }
+    .hidden { display: none !important; }
+    .modal { position: fixed; inset: 0; background: #000d; display: grid; place-items: center; padding: 18px; z-index: 20; }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+      max-width: 480px; width: 100%; padding: 18px; max-height: 90vh; overflow-y: auto; position: relative;
+    }
+    .modal-box img.preview-img {
+      width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px;
+      background: #070b13; margin: 10px 0;
+    }
+    .detail-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .detail-desc-box {
+      background: #080d18; border: 1px solid #24334d; border-radius: 11px;
+      padding: 11px 13px; font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word;
+    }
+    .busy { opacity: .6; pointer-events: none; }
+    .toast {
+      position: fixed; z-index: 30; bottom: 18px; left: 50%; transform: translateX(-50%);
+      max-width: 90vw; background: #182338; border: 1px solid var(--line);
+      padding: 11px 14px; border-radius: 11px; font-size: 12px; box-shadow: 0 8px 25px #0008;
+    }
+    .class-card { background: #0a101d; border: 1px solid var(--line); border-radius: 12px; padding: 11px; margin: 8px 0; }
+    .class-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .small { font-size: 10px; color: var(--muted); }
+    @media(max-width:620px) {
+      .wrap { padding: 10px; }
+      .panel { padding: 13px; }
+      .grid-36 { gap: 4px; }
+      .mission { border-radius: 8px; padding: 3px; }
+      .mission .label { font-size: 8.5px; }
+      .mission .slot { font-size: 7.5px; }
+      .row.stack { align-items: stretch; }
+      .row.stack > * { min-width: 0; }
+      .top { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">⚔ OPERATION: MEMORIAL<small>전쟁기념관 현장체험 36칸 포토 빙고</small></div>
+      <div id="identity" class="pill">로그인 전</div>
+    </header>
+    <main id="app"></main>
+    <footer class="foot">1~9반 실시간 반별 공유 · 사진 설명 보기 &amp; 마무리 관람 소감(출석체크)</footer>
+  </div>
+
+  <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
+  <div id="photoDetailModal" class="modal hidden" onclick="window.closePhotoDetail()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h3 id="detailTitle" style="margin:0">미션 사진 설명</h3>
+        <button type="button" class="secondary" onclick="window.closePhotoDetail()">닫기 ✕</button>
+      </div>
+      <div id="detailMeta" class="detail-meta" style="margin-top:6px"></div>
+      <img id="detailImg" class="preview-img" alt="미션 인증 사진">
+      <div class="small" style="margin-bottom:4px">학생이 남긴 사진 소개 / 인상 깊었던 점</div>
+      <div id="detailNote" class="detail-desc-box"></div>
+    </div>
+  </div>
+
+  <!-- 학생 사진 + 짧은 소개글/인상 깊었던 점 작성 모달 -->
+  <div id="submitModal" class="modal hidden">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h3 id="submitModalTitle" style="margin:0">사진 인증 및 소개글</h3>
+        <button type="button" class="secondary" onclick="window.closeSubmitModal()">취소</button>
+      </div>
+      <div id="submitModalDesc" class="muted" style="margin-top:4px"></div>
+      <img id="submitPreview" class="preview-img" alt="선택한 사진 미리보기">
+      <label for="photoNote">사진 설명 / 인상 깊었던 점 (반 친구들과 공유됨)</label>
+      <textarea id="photoNote" maxlength="250" placeholder="사진에 대한 설명이나 인상 깊었던 점을 작성해 주세요."></textarea>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="primary" onclick="window.confirmPhotoSubmit()">사진과 설명 제출</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, collection,
+      onSnapshot, arrayUnion, writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAkD8QlqfYJqdCChoYao9w15tEektznTJE",
+      authDomain: "operation-memorial-ver-1.firebaseapp.com",
+      projectId: "operation-memorial-ver-1",
+      storageBucket: "operation-memorial-ver-1.firebasestorage.app",
+      messagingSenderId: "399347604087",
+      appId: "1:399347604087:web:1a5defe9a1a3438eaa0472"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const TOTAL_SLOTS = 36;
+    const GRID_SIZE = 6;
+    const TARGET_BINGO_LINES = 6;
+    const PERSONAL_MAX_SLOT = 28;
+    const SPECIAL_START_SLOT = 30;
+    const CENTER_SPECIAL_INDICES = [8, 14, 15, 19, 20, 21, 26];
+
+    const THEMES = [
+      { id: 'T01', name: '기동·항공·해상 대형 장비 작전', description: '전쟁기념관 안팎에서 전차, 항공기, 함정 등 대형 장비를 찾아 촬영합니다.' },
+      { id: 'T02', name: '호국 역사와 전통 무기 탐색 작전', description: '전쟁역사실과 옥내 전시장에서 전통 무기와 역사 유물을 찾아 촬영합니다.' },
+      { id: 'T03', name: '6·25 전장과 군수 보급품 탐색 작전', description: '6·25 전쟁의 흔적과 당시 군인들의 생활 및 보급품을 찾아 촬영합니다.' },
+      { id: 'T04', name: '호국 영웅과 수호 상징 탐색 작전', description: '호국 인물, 태극기, 각 군 상징 등 수호의 의미가 담긴 전시물을 찾아 촬영합니다.' }
+    ];
+
+    const SPECIAL_MISSIONS = [
+      ['친구와 함께 1', '전시물 앞에서 친구와 함께 인증 사진을 촬영합니다.'],
+      ['친구와 함께 2', '다른 친구와 함께 테마에 맞는 전시물을 촬영합니다.'],
+      ['인상 깊은 전시물', '가장 기억에 남는 전시물을 찾아 촬영합니다.'],
+      ['담임 선생님과 접선', '담임 선생님과 함께 기념 촬영을 합니다.'],
+      ['전시실 전경 사진', '전시실의 모습이 잘 보이도록 사진을 촬영합니다.'],
+      ['모둠·조별 인증샷', '함께 다니는 친구들과 전시물 앞에서 촬영합니다.'],
+      ['반 단체 사진', '우리 반 친구들과 함께 단체 사진을 촬영합니다.']
+    ];
+
+    function buildBingoLines() {
+      const lines = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        const row = [];
+        for (let c = 0; c < GRID_SIZE; c++) row.push(r * GRID_SIZE + c);
+        lines.push({ label: `가로 ${r + 1}줄`, indices: row });
+      }
+      for (let c = 0; c < GRID_SIZE; c++) {
+        const col = [];
+        for (let r = 0; r < GRID_SIZE; r++) col.push(r * GRID_SIZE + c);
+        lines.push({ label: `세로 ${c + 1}줄`, indices: col });
+      }
+      const diag1 = [];
+      const diag2 = [];
+      for (let i = 0; i < GRID_SIZE; i++) {
+        diag1.push(i * GRID_SIZE + i);
+        diag2.push(i * GRID_SIZE + (GRID_SIZE - 1 - i));
+      }
+      lines.push({ label: '대각선 ↘', indices: diag1 });
+      lines.push({ label: '대각선 ↙', indices: diag2 });
+      return lines;
+    }
+
+    const BINGO_LINES = buildBingoLines();
+
+    function evaluateBingo(missions) {
+      const list = Array.isArray(missions) ? missions : [];
+      const completedIndices = new Set();
+      list.forEach((m, idx) => {
+        if (m && (m.photoData || m.freePassAt)) completedIndices.add(idx);
+      });
+
+      const completedLines = [];
+      const highlightedIndices = new Set();
+
+      BINGO_LINES.forEach(line => {
+        if (line.indices.length === GRID_SIZE && line.indices.every(i => completedIndices.has(i))) {
+          completedLines.push(line.label);
+          line.indices.forEach(i => highlightedIndices.add(i));
+        }
+      });
+
+      return {
+        lineCount: completedLines.length,
+        completedLines,
+        highlightedIndices,
+        isSuccess: completedLines.length >= TARGET_BINGO_LINES
+      };
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function arrangeBoardWithCenterSpecials(missions) {
+      const centerSet = new Set(CENTER_SPECIAL_INDICES);
+      const specials = missions.filter(m => m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT);
+      const normals = missions.filter(m => !(m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT));
+
+      const shuffledSpecials = shuffleArray(specials);
+      const shuffledNormals = shuffleArray(normals);
+
+      const board = new Array(TOTAL_SLOTS);
+      let sIdx = 0;
+      let nIdx = 0;
+
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        if (centerSet.has(i) && sIdx < shuffledSpecials.length) {
+          board[i] = shuffledSpecials[sIdx++];
+        } else {
+          board[i] = shuffledNormals[nIdx++];
+        }
+      }
+      return board;
+    }
+
+    const state = {
+      loginMode: 'Student',
+      user: null,
+      selectedClass: 1,
+      classData: null,
+      allClasses: {},
+      students: [],
+      broadcasts: [],
+      teacherPin: '1234',
+      loading: false,
+      unsubs: [],
+      pendingUpload: null
+    };
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function setBusy(on) {
+      state.loading = on;
+      document.getElementById('app').classList.toggle('busy', on);
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getStudentSeatNo(studentNo) {
+      const digits = String(studentNo || '').replace(/[^0-9]/g, '');
+      if (!digits) return 0;
+      const lastTwo = digits.length >= 2 ? Number(digits.slice(-2)) : Number(digits);
+      return lastTwo >= 1 && lastTwo <= PERSONAL_MAX_SLOT ? lastTwo : 0;
+    }
+
+    function buildInitialMissions(classNo) {
+      const list = [];
+      for (let slot = 1; slot <= TOTAL_SLOTS; slot++) {
+        const isPersonal = slot <= PERSONAL_MAX_SLOT;
+        const isSpecial = slot >= SPECIAL_START_SLOT;
+        const specialIdx = slot - SPECIAL_START_SLOT;
+
+        let type = 'Explore';
+        let title = `자유 탐색 ${slot}`;
+        let description = '반에 배정된 테마와 관련된 전시물을 찾아 사진을 촬영합니다.';
+
+        if (isPersonal) {
+          type = 'Personal';
+          title = `${slot}번 전용 칸`;
+          description = `${classNo}반 ${slot}번 학생이 테마에 맞는 전시물을 촬영해 채우는 전용 칸입니다.`;
+        } else if (isSpecial) {
+          type = 'Special';
+          title = SPECIAL_MISSIONS[specialIdx][0];
+          description = SPECIAL_MISSIONS[specialIdx][1];
+        }
+
+        list.push({
+          missionId: `C${String(classNo).padStart(2, '0')}-M${String(slot).padStart(2, '0')}`,
+          classNo,
+          slotNo: slot,
+          type,
+          title,
+          description,
+          photoData: '',
+          photoNote: '',
+          uploadedBy: '',
+          uploadedAt: '',
+          freePassBy: '',
+          freePassAt: ''
+        });
+      }
+      return arrangeBoardWithCenterSpecials(list);
+    }
+
+    async function ensureInitialized() {
+      const configRef = doc(db, 'config', 'app');
+      const configSnap = await getDoc(configRef);
+      if (!configSnap.exists()) {
+        const batch = writeBatch(db);
+        batch.set(configRef, { teacherPin: '1234', initializedAt: formatNow() });
+        for (let c = 1; c <= 9; c++) {
+          batch.set(doc(db, 'classes', String(c)), {
+            classNo: c,
+            theme: null,
+            themeAssignedAt: '',
+            themeAssignedBy: '',
+            logOpen: false, // 교사가 오픈해야 학생이 마무리 소감(출석체크) 작성 가능
+            missions: buildInitialMissions(c),
+            logs: []
+          });
+        }
+        batch.set(doc(db, 'students', '0000'), {
+          studentNo: '0000', name: '선생님', classNo: 1, role: 'Teacher', active: true
+        });
+        batch.set(doc(db, 'students', '30101'), {
+          studentNo: '30101', name: '테스트학생', classNo: 1, role: 'Student', active: true
+        });
+        await batch.commit();
+      } else {
+        state.teacherPin = configSnap.data().teacherPin || '1234';
+      }
+    }
+
+    function clearListeners() {
+      state.unsubs.forEach(fn => fn());
+      state.unsubs = [];
+    }
+
+    function setIdentity() {
+      const el = document.getElementById('identity');
+      if (!state.user) {
+        el.textContent = '로그인 전';
+      } else if (state.user.role === 'Teacher') {
+        el.innerHTML = `<span class="live-dot"></span>교사 관리자 · ${esc(state.user.name)}`;
+      } else {
+        const seat = getStudentSeatNo(state.user.studentNo);
+        const seatLabel = seat ? ` (${seat}번 칸)` : '';
+        el.innerHTML = `<span class="live-dot"></span>${state.user.classNo}반${seatLabel} · ${esc(state.user.name)}`;
+      }
+    }
+
+    window.switchLoginMode = function (mode) {
+      state.loginMode = mode;
+      renderLogin();
+    };
+
+    function renderLogin() {
+      clearListeners();
+      setIdentity();
+      const isTeacher = state.loginMode === 'Teacher';
+      document.getElementById('app').innerHTML = `
+        <section class="panel login hero">
+          <div class="shield">${isTeacher ? '🎖️' : '🛡️'}</div>
+          <div class="eyebrow">SECURE PROTOCOL ACTIVE</div>
+          <div class="title">OPERATION:<br><span>MEMORIAL</span></div>
+
+          <div class="mode-tabs">
+            <button type="button" class="${!isTeacher ? 'active-student' : ''}" onclick="window.switchLoginMode('Student')">🎒 학생용 입장</button>
+            <button type="button" class="${isTeacher ? 'active-teacher' : ''}" onclick="window.switchLoginMode('Teacher')">🔑 교사(관리자)용</button>
+          </div>
+
+          <p class="muted" style="margin-top:10px">
+            ${isTeacher
+              ? '교사 계정과 관리자 PIN으로 반별 현황, 사진 설명, 마무리 소감 오픈을 관리합니다.'
+              : '학생 명단에 등록된 학번과 이름을 입력해 우리 반 실시간 작전에 참여하세요.'}
+          </p>
+
+          <div style="text-align:left;max-width:340px;margin:16px auto 0">
+            ${isTeacher ? `
+              <label for="teacherId">교사 아이디(학번)</label>
+              <input id="teacherId" autocomplete="off" value="0000" placeholder="기본: 0000">
+              <label for="teacherName">교사 이름</label>
+              <input id="teacherName" autocomplete="off" value="선생님" placeholder="기본: 선생님">
+              <label for="teacherPin">관리자 PIN</label>
+              <input id="teacherPin" type="password" inputmode="numeric" autocomplete="off" placeholder="기본 PIN: 1234" onkeydown="if(event.key==='Enter')window.login()">
+              <button class="primary full" style="background:#3b82f6;color:#fff" onclick="window.login()">교사 대시보드 접속</button>
+              <div class="notice">
+                최초 접속 기본값은 <b>0000 / 선생님 / PIN 1234</b>입니다. 반별 소감(출석체크) 오픈/잠금 및 명단 등록이 가능합니다.
+              </div>
+            ` : `
+              <label for="studentNo">학번</label>
+              <input id="studentNo" inputmode="numeric" autocomplete="off" placeholder="예: 30901" maxlength="12">
+              <label for="studentName">이름</label>
+              <input id="studentName" autocomplete="off" placeholder="이름 입력" maxlength="30" onkeydown="if(event.key==='Enter')window.login()">
+              <button class="primary full" onclick="window.login()">작전 구역 입장</button>
+              <div class="notice">
+                같은 반 친구들이 올린 사진과 설명을 함께 볼 수 있으며, 마무리 관람 소감은 <b>선생님 오픈 후</b> 작성합니다.
+              </div>
+            `}
+          </div>
+        </section>`;
+    }
+
+    window.login = async function () {
+      const isTeacher = state.loginMode === 'Teacher';
+      setBusy(true);
+      try {
+        await ensureInitialized();
+
+        if (isTeacher) {
+          const id = document.getElementById('teacherId').value.trim();
+          const name = document.getElementById('teacherName').value.trim();
+          const pin = document.getElementById('teacherPin').value.trim();
+          if (!id || !name || !pin) throw new Error('교사 아이디, 이름, PIN을 모두 입력하세요.');
+
+          const configSnap = await getDoc(doc(db, 'config', 'app'));
+          const expectedPin = configSnap.exists() ? String(configSnap.data().teacherPin || '1234') : '1234';
+          if (pin !== expectedPin) throw new Error('관리자 PIN이 일치하지 않습니다.');
+
+          const teacherSnap = await getDoc(doc(db, 'students', id));
+          if (!teacherSnap.exists() || teacherSnap.data().role !== 'Teacher' || String(teacherSnap.data().name).trim() !== name) {
+            throw new Error('등록된 교사 계정 정보가 아닙니다.');
+          }
+
+          state.user = {
+            studentNo: id,
+            name,
+            classNo: 1,
+            role: 'Teacher'
+          };
+          state.selectedClass = 1;
+        } else {
+          const no = document.getElementById('studentNo').value.trim();
+          const name = document.getElementById('studentName').value.trim();
+          if (!no || !name) throw new Error('학번과 이름을 모두 입력하세요.');
+
+          const studentSnap = await getDoc(doc(db, 'students', no));
+          if (!studentSnap.exists()) {
+            throw new Error('명단에서 학번을 확인할 수 없습니다. 담임 선생님께 명단 등록 여부를 확인하세요.');
+          }
+          const row = studentSnap.data();
+          if (!row.active || row.role === 'Teacher' || String(row.name).trim() !== name) {
+            throw new Error('학생 명단의 학번과 이름이 일치하지 않습니다.');
+          }
+
+          state.user = {
+            studentNo: String(row.studentNo),
+            name: String(row.name),
+            classNo: Number(row.classNo || 1),
+            role: 'Student'
+          };
+          state.selectedClass = state.user.classNo;
+        }
+
+        sessionStorage.setItem('opmem_user', JSON.stringify(state.user));
+        startRealtimeSync();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.logout = function () {
+      clearListeners();
+      sessionStorage.removeItem('opmem_user');
+      state.user = null;
+      state.classData = null;
+      renderLogin();
+    };
+
+    function startRealtimeSync() {
+      clearListeners();
+      setIdentity();
+
+      const unsubBroadcast = onSnapshot(doc(db, 'config', 'broadcasts'), (snap) => {
+        state.broadcasts = snap.exists() ? (snap.data().items || []) : [];
+        render();
+      });
+      state.unsubs.push(unsubBroadcast);
+
+      if (state.user.role === 'Teacher') {
+        for (let c = 1; c <= 9; c++) {
+          const unsubC = onSnapshot(doc(db, 'classes', String(c)), (snap) => {
+            if (snap.exists()) {
+              state.allClasses[c] = snap.data();
+              if (c === state.selectedClass) state.classData = snap.data();
+              render();
+            }
+          });
+          state.unsubs.push(unsubC);
+        }
+        const unsubStudents = onSnapshot(collection(db, 'students'), (snap) => {
+          state.students = snap.docs.map(d => d.data());
+          render();
+        });
+        state.unsubs.push(unsubStudents);
+      } else {
+        const unsubClass = onSnapshot(doc(db, 'classes', String(state.user.classNo)), (snap) => {
+          if (snap.exists()) {
+            state.classData = snap.data();
+            render();
+          }
+        });
+        state.unsubs.push(unsubClass);
+      }
+    }
+
+    window.selectTeacherClass = function (classNo) {
+      state.selectedClass = Number(classNo);
+      state.classData = state.allClasses[state.selectedClass] || null;
+      render();
+    };
+
+    function render() {
+      if (!state.user) return renderLogin();
+      if (!state.classData) return;
+      if (state.user.role === 'Teacher') renderTeacher();
+      else renderStudent();
+    }
+
+    function missionCard(m, idx, bingoInfo) {
+      const done = Boolean(m.photoData || m.freePassAt);
+      const isPersonal = m.type === 'Personal' || Number(m.slotNo) <= PERSONAL_MAX_SLOT;
+      const special = m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT;
+      const mySeatNo = state.user && state.user.role === 'Student' ? getStudentSeatNo(state.user.studentNo) : 0;
+      const isMySlot = isPersonal && mySeatNo === Number(m.slotNo);
+      const isOtherLocked = state.user && state.user.role === 'Student' && isPersonal && !isMySlot && !done;
+      const isBingoLine = bingoInfo && bingoInfo.highlightedIndices && bingoInfo.highlightedIndices.has(idx);
+
+      const photo = m.photoData ? `<img src="${m.photoData}" alt="인증 사진">` : '';
+      let slotBadge = `#${m.slotNo} 자유`;
+      if (isMySlot) slotBadge = `★ 내 번호 (${m.slotNo}번)`;
+      else if (isPersonal) slotBadge = `👤 ${m.slotNo}번`;
+      else if (special) slotBadge = `★ 특별`;
+
+      return `
+        <button class="mission ${done ? 'done' : ''} ${special ? 'special' : ''} ${isMySlot ? 'my-slot' : ''} ${isOtherLocked ? 'other-locked' : ''} ${isBingoLine ? 'bingo-line' : ''}" onclick="window.missionAction('${esc(m.missionId)}')">
+          ${photo}
+          ${done ? `<span class="check">${isBingoLine ? '★' : '✓'}</span>` : ''}
+          <span class="label">
+            <span class="slot">${slotBadge}</span>
+            ${m.photoData ? esc(m.uploadedBy) : m.freePassAt ? '자유패스' : esc(m.title)}
+          </span>
+          <input class="hidden" id="file-${esc(m.missionId)}" type="file" accept="image/*" capture="environment"
+            onclick="event.stopPropagation()" onchange="window.handlePhoto(event,'${esc(m.missionId)}')">
+        </button>`;
+    }
+
+    function renderBingoBanner(bingo) {
+      const lineTags = bingo.completedLines.length
+        ? `<div class="bingo-lines-list">${bingo.completedLines.map(lbl => `<span class="line-tag">━ ${esc(lbl)} 빙고</span>`).join('')}</div>`
+        : `<div class="small" style="margin-top:6px">가로·세로·대각선 한 줄이 모두 채워지면 빙고 선이 연결됩니다. <b>${TARGET_BINGO_LINES}줄 달성 시 미션 성공!</b></div>`;
+
+      const successBox = bingo.isSuccess
+        ? `<section class="panel bingo-success">
+             <div style="font-size:36px">🏆</div>
+             <h2 style="color:var(--orange);margin:4px 0">미션 성공! (빙고 ${bingo.lineCount}줄 완성)</h2>
+             <div class="muted">우리 반이 목표 빙고 ${TARGET_BINGO_LINES}줄을 완성해 작전에 성공했습니다!</div>
+           </section>`
+        : '';
+
+      const statusPanel = `
+        <section class="panel">
+          <div class="stats">
+            <span>🎯 빙고 라인 달성 현황</span>
+            <b>빙고 ${bingo.lineCount} / ${TARGET_BINGO_LINES}줄</b>
+          </div>
+          <div class="bar"><i style="width:${Math.min(100, bingo.lineCount / TARGET_BINGO_LINES * 100)}%"></i></div>
+          ${lineTags}
+        </section>`;
+
+      return successBox + statusPanel;
+    }
+
+    function renderStudent() {
+      const d = state.classData;
+      const missions = d.missions || [];
+      const totalCount = missions.length || TOTAL_SLOTS;
+      const done = missions.filter(m => m.photoData || m.freePassAt).length;
+      const mySeatNo = getStudentSeatNo(state.user.studentNo);
+      const bingo = evaluateBingo(missions);
+      const isLogOpen = Boolean(d.logOpen);
+
+      const myBroadcasts = state.broadcasts
+        .filter(b => !b.targetClassNo || Number(b.targetClassNo) === Number(d.classNo))
+        .slice().reverse().slice(0, 5);
+
+      const announcements = myBroadcasts.map(a =>
+        `<div class="log"><b>작전 지령</b>${esc(a.message)}<div class="small">${esc(a.sentAt)}</div></div>`
+      ).join('');
+
+      const logs = (d.logs || []).slice().reverse().slice(0, 50).map(l =>
+        `<div class="log"><b>${esc(l.studentNo ? l.studentNo + ' ' : '')}${esc(l.name)}</b>${esc(l.comment)}<div class="small">${esc(l.createdAt)}</div></div>`
+      ).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="row" style="margin-bottom:10px">
+          <span class="pill">${d.classNo}반 실시간 공유 · ${mySeatNo ? `내 번호: ${mySeatNo}번` : '연동중'}</span>
+          <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
+        </div>
+        ${announcements ? `<section class="panel"><h3>📢 작전 지령</h3>${announcements}</section>` : ''}
+        ${renderBingoBanner(bingo)}
+        <section class="panel">
+          <div class="stats"><span>${d.classNo}반 전체 칸 채움 현황</span><b>${done} / ${totalCount}칸</b></div>
+          <div class="bar"><i style="width:${done / totalCount * 100}%"></i></div>
+        </section>
+        ${d.theme ? `
+          <section class="panel theme">
+            <strong>⚑ ${d.classNo}반 테마</strong>
+            <h2>${esc(d.theme.name)}</h2>
+            <div class="muted">${esc(d.theme.description)}</div>
+          </section>` : `
+          <section class="panel" style="text-align:center">
+            <div style="font-size:30px">🎲</div>
+            <h2>작전 테마 배정 대기 중</h2>
+            <p class="muted">담임 선생님이 테마를 배정하면 실시간으로 여기에 표시됩니다.</p>
+          </section>`}
+        <section class="panel">
+          <div class="stats">
+            <span>📷 ${d.classNo}반 포토 빙고판 (${totalCount}칸)</span>
+            <span>완료된 사진을 누르면 설명 보기</span>
+          </div>
+          <div class="grid-36-wrap">
+            <div class="grid-36">${missions.map((m, idx) => missionCard(m, idx, bingo)).join('')}</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">🖊 마무리 관람 소감 (출석체크)</h3>
+            <span class="open-badge ${isLogOpen ? 'is-open' : 'is-closed'}">${isLogOpen ? '작성 오픈됨' : '선생님 오픈 대기중'}</span>
+          </div>
+          ${isLogOpen ? `
+            <div class="row stack" style="margin-bottom:8px">
+              <div>
+                <label for="logStudentNo" style="margin-top:0">학번</label>
+                <input id="logStudentNo" value="${esc(state.user.studentNo)}" placeholder="학번 입력" maxlength="12">
+              </div>
+              <div>
+                <label for="logStudentName" style="margin-top:0">이름</label>
+                <input id="logStudentName" value="${esc(state.user.name)}" placeholder="이름 입력" maxlength="30">
+              </div>
+            </div>
+            <label for="comment" style="margin-top:4px">관람 소감</label>
+            <textarea id="comment" maxlength="300" placeholder="오늘 관람하며 인상 깊었던 전시물과 마무리 소감을 작성해 주세요."></textarea>
+            <button class="primary" style="margin-top:8px" onclick="window.saveLog()">소감 제출 (출석 완료)</button>
+            <div class="logs">${logs || '<div class="muted" style="text-align:center;padding:10px">아직 작성된 소감이 없습니다.</div>'}</div>
+          ` : `
+            <div class="lock-banner">
+              🔒 마무리 관람 소감(출석체크)은 <b>담임 선생님이 오픈한 뒤</b> 작성할 수 있습니다.<br>
+              <span class="small">마무리 안내가 나오면 화면이 자동으로 열립니다.</span>
+            </div>
+          `}
+        </section>`;
+    }
+
+    function renderTeacher() {
+      const d = state.classData;
+      const missions = d.missions || [];
+      const totalCount = missions.length || TOTAL_SLOTS;
+      const done = missions.filter(m => m.photoData || m.freePassAt).length;
+      const bingo = evaluateBingo(missions);
+      const isLogOpen = Boolean(d.logOpen);
+
+      const classCards = Array.from({ length: 9 }, (_, i) => i + 1).map(cNo => {
+        const c = state.allClasses[cNo] || { classNo: cNo, theme: null, missions: [], logOpen: false };
+        const cTotal = (c.missions || []).length || TOTAL_SLOTS;
+        const cDone = (c.missions || []).filter(m => m.photoData || m.freePassAt).length;
+        const cBingo = evaluateBingo(c.missions || []);
+        return `
+          <div class="class-card" style="${cNo === state.selectedClass ? 'border-color:var(--orange)' : ''}">
+            <div class="class-head">
+              <span>${cNo}반 ${c.theme ? '· ' + esc(c.theme.name) : '· 미배정'}</span>
+              <span>
+                <span class="open-badge ${c.logOpen ? 'is-open' : 'is-closed'}">${c.logOpen ? '소감 오픈' : '소감 잠김'}</span>
+                ${cBingo.isSuccess ? '🏆 성공 · ' : ''}빙고 ${cBingo.lineCount}/${TARGET_BINGO_LINES}줄 (${cDone}/${cTotal}칸)
+              </span>
+            </div>
+            <div class="bar"><i style="width:${Math.min(100, cBingo.lineCount / TARGET_BINGO_LINES * 100)}%"></i></div>
+            <div style="margin-top:8px">
+              <button class="secondary" onclick="window.selectTeacherClass(${cNo})">${cNo}반 상세 보기</button>
+              ${!c.theme ? `<button class="primary" onclick="window.assignTheme(${cNo})">테마 배정</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      const classStudents = state.students
+        .filter(s => Number(s.classNo) === Number(d.classNo) && s.active && s.role !== 'Teacher')
+        .sort((a, b) => String(a.studentNo).localeCompare(String(b.studentNo)));
+
+      const photosByStudent = {};
+      missions.forEach(m => {
+        if (m.photoData && m.uploadedBy) {
+          const sNo = String(m.uploadedBy).trim().split(/\s+/)[0];
+          if (!photosByStudent[sNo]) photosByStudent[sNo] = [];
+          photosByStudent[sNo].push(m);
+        }
+      });
+
+      const submittedCount = classStudents.filter(s => (photosByStudent[s.studentNo] || []).length > 0).length;
+
+      const studentSubmissionCards = classStudents.map(s => {
+        const items = photosByStudent[s.studentNo] || [];
+        const itemsHtml = items.length
+          ? `<div class="submission-items">${items.map(m => `
+              <div class="submission-item">
+                <img class="submission-thumb" src="${m.photoData}" alt="${esc(m.title)}" onclick="window.openMissionDetailById('${esc(m.missionId)}')">
+                <div class="submission-body">
+                  <div><b>${esc(m.title)}</b> <span class="small">(${esc(m.uploadedAt || '')})</span></div>
+                  <div class="submission-note">${m.photoNote ? esc(m.photoNote) : '<span class="muted">작성된 설명/인상 깊은 점이 없습니다.</span>'}</div>
+                </div>
+              </div>
+            `).join('')}</div>`
+          : `<div class="small">아직 제출한 사진이 없습니다.</div>`;
+
+        return `
+          <div class="submission-card">
+            <div class="submission-top">
+              <div><b>${esc(s.name)}</b> <span class="small">(${esc(s.studentNo)})</span></div>
+              <span class="pill">${items.length > 0 ? `사진 ${items.length}장 제출` : '미제출'}</span>
+            </div>
+            ${itemsHtml}
+          </div>`;
+      }).join('');
+
+      const logsList = d.logs || [];
+      const checkedStudentNos = new Set(logsList.map(l => String(l.studentNo || '').trim()).filter(Boolean));
+
+      const logs = logsList.slice().reverse().map(l =>
+        `<div class="log"><b>${esc(l.studentNo ? l.studentNo + ' ' : '')}${esc(l.name)}</b>${esc(l.comment)}<div class="small">${esc(l.createdAt)}</div></div>`
+      ).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="row" style="margin-bottom:10px">
+          <span class="pill">교사 관리자 대시보드 (실시간 반별 모니터링)</span>
+          <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
+        </div>
+
+        <section class="panel">
+          <h2>학급 진행 현황 (1~9반 · 빙고 ${TARGET_BINGO_LINES}줄 달성 시 미션 성공)</h2>
+          ${classCards}
+        </section>
+
+        ${renderBingoBanner(bingo)}
+
+        <section class="panel">
+          <div class="row">
+            <h2 style="margin:0">${d.classNo}반 빙고판 상세 (${done}/${totalCount}칸)</h2>
+            <button class="secondary fixed" onclick="window.shuffleClassBoard(${d.classNo})">🔀 배치 랜덤 섞기</button>
+            <button class="danger fixed" onclick="window.resetClass(${d.classNo})">${d.classNo}반 초기화(랜덤 36칸)</button>
+          </div>
+          ${d.theme ? `<div class="notice"><b>${esc(d.theme.name)}</b> · ${esc(d.theme.description)}</div>` : ''}
+          <div class="grid-36-wrap" style="margin-top:12px">
+            <div class="grid-36">${missions.map((m, idx) => missionCard(m, idx, bingo)).join('')}</div>
+          </div>
+          <div class="small" style="margin-top:8px">사진이 등록된 칸을 누르면 사진과 학생이 작성한 설명을 볼 수 있습니다. 미완료 1~29번 칸은 자유패스로 완료 처리합니다.</div>
+        </section>
+
+        <section class="panel">
+          <h3>👥 ${d.classNo}반 학생별 사진 제출 현황 &amp; 설명 <span class="small">${submittedCount}/${classStudents.length}명 제출</span></h3>
+          <div class="logs">${studentSubmissionCards || '<span class="muted">등록된 학생이 없습니다. 아래에서 학생 명단을 등록하세요.</span>'}</div>
+        </section>
+
+        <section class="panel">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <h3 style="margin:0">✅ ${d.classNo}반 마무리 관람 소감 &amp; 출석체크 <span class="small">(${logsList.length}건 제출${classStudents.length ? ` · 명단 대조 출석 ${checkedStudentNos.size}/${classStudents.length}명` : ''})</span></h3>
+            <button type="button" class="${isLogOpen ? 'danger' : 'success-btn'} fixed" onclick="window.toggleClassLogOpen(${d.classNo}, ${!isLogOpen})">
+              ${isLogOpen ? '🔒 학생 작성 닫기(잠금)' : '🔓 학생 작성 오픈하기'}
+            </button>
+          </div>
+          <div class="small" style="margin-bottom:8px">현재 상태: <b>${isLogOpen ? '학생들이 학번·이름과 소감을 작성할 수 있습니다.' : '잠김 상태입니다. 마무리 시간에 오픈 버튼을 눌러 주세요.'}</b></div>
+          <div class="logs">${logs || '<span class="muted">아직 제출된 관람 소감이 없습니다.</span>'}</div>
+        </section>
+
+        <section class="panel">
+          <h3>📢 작전 지령 방송</h3>
+          <div class="row stack">
+            <select id="targetClass">
+              <option value="">전체 학급</option>
+              ${Array.from({ length: 9 }, (_, i) => `<option value="${i + 1}">${i + 1}반</option>`).join('')}
+            </select>
+            <input id="broadcastText" maxlength="300" placeholder="학생들에게 보낼 실시간 안내">
+          </div>
+          <button class="primary" style="margin-top:8px" onclick="window.sendBroadcast()">방송 보내기</button>
+        </section>
+
+        <section class="panel">
+          <h3>📋 학생 명단 일괄 등록 / 관리자 PIN 변경</h3>
+          <p class="muted">구글 시트나 엑셀에서 <b>학번, 이름, 반</b> 3열을 복사해서 아래에 붙여넣으면 명단이 등록됩니다.</p>
+          <textarea id="bulkStudents" placeholder="예시 (탭 또는 쉼표 구분):&#10;30101&#9;김민수&#9;1&#10;30102&#9;이서연&#9;1&#10;30201&#9;박지훈&#9;2"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" onclick="window.importStudents()">학생 명단 일괄 저장</button>
+            <button class="secondary" onclick="window.changeTeacherPin()">관리자 PIN 변경</button>
+          </div>
+        </section>`;
+    }
+
+    window.openMissionDetailById = function (missionId) {
+      const m = (state.classData?.missions || []).find(x => x.missionId === missionId);
+      if (!m || !m.photoData) return;
+      document.getElementById('detailTitle').textContent = `${m.title} (#${m.slotNo})`;
+      document.getElementById('detailMeta').textContent =
+        `제출자: ${m.uploadedBy || '학생'} · 등록 시각: ${m.uploadedAt || '-'}`;
+      document.getElementById('detailImg').src = m.photoData;
+      document.getElementById('detailNote').textContent =
+        m.photoNote && m.photoNote.trim() ? m.photoNote.trim() : '작성된 사진 설명이 없습니다.';
+      document.getElementById('photoDetailModal').classList.remove('hidden');
+    };
+
+    window.closePhotoDetail = function () {
+      document.getElementById('photoDetailModal').classList.add('hidden');
+    };
+
+    window.closeSubmitModal = function () {
+      state.pendingUpload = null;
+      document.getElementById('submitModal').classList.add('hidden');
+      document.getElementById('photoNote').value = '';
+    };
+
+    window.missionAction = function (missionId) {
+      const m = (state.classData.missions || []).find(x => x.missionId === missionId);
+      if (!m) return;
+
+      if (m.photoData) {
+        window.openMissionDetailById(missionId);
+        return;
+      }
+
+      if (state.user.role === 'Teacher') {
+        const isSpecial = m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT;
+        if (!isSpecial && !m.freePassAt) {
+          if (confirm(`"${m.title}" 미션을 자유패스로 완료 처리할까요?`)) {
+            window.freePass(missionId);
+          }
+        } else if (isSpecial) {
+          toast('가운데 특별 미션은 자유패스를 적용할 수 없습니다.');
+        }
+        return;
+      }
+
+      if (!state.classData.theme) return toast('담임 선생님이 테마를 배정한 뒤 사진을 올릴 수 있습니다.');
+      if (m.freePassAt) return;
+
+      const isPersonal = m.type === 'Personal' || Number(m.slotNo) <= PERSONAL_MAX_SLOT;
+      if (isPersonal) {
+        const mySeatNo = getStudentSeatNo(state.user.studentNo);
+        if (mySeatNo !== Number(m.slotNo)) {
+          return toast(`${m.slotNo}번 전용 칸입니다. 본인 번호(${mySeatNo ? mySeatNo + '번' : '미지정'}) 칸이나 공통/특별 칸을 채워주세요!`);
+        }
+      }
+
+      document.getElementById('file-' + CSS.escape(missionId)).click();
+    };
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          let w = img.width, h = img.height, max = 320;
+          if (Math.max(w, h) > max) {
+            const scale = max / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.55));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('사진을 읽지 못했습니다.'));
+        };
+        img.src = url;
+      });
+    }
+
+    window.handlePhoto = async function (event, missionId) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (file.size > 20 * 1024 * 1024) {
+        return toast('원본 사진은 20MB 이하로 선택하세요.');
+      }
+      const m = (state.classData.missions || []).find(x => x.missionId === missionId);
+      if (!m) return;
+
+      try {
+        const compressed = await compressImage(file);
+        state.pendingUpload = {
+          missionId,
+          missionTitle: m.title,
+          missionDesc: m.description,
+          compressedData: compressed
+        };
+        document.getElementById('submitModalTitle').textContent = `${m.title} · 사진 및 설명 제출`;
+        document.getElementById('submitModalDesc').textContent = m.description;
+        document.getElementById('submitPreview').src = compressed;
+        document.getElementById('photoNote').value = '';
+        document.getElementById('submitModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('photoNote').focus(), 50);
+      } catch (e) {
+        toast(e.message);
+      }
+    };
+
+    window.confirmPhotoSubmit = async function () {
+      if (!state.pendingUpload) return;
+      const { missionId, compressedData } = state.pendingUpload;
+      const note = document.getElementById('photoNote').value.trim();
+
+      setBusy(true);
+      try {
+        const classRef = doc(db, 'classes', String(state.user.classNo));
+        const snap = await getDoc(classRef);
+        const latest = snap.data();
+        const target = (latest.missions || []).find(m => m.missionId === missionId);
+        if (!target) throw new Error('미션 정보를 찾을 수 없습니다.');
+
+        const isPersonal = target.type === 'Personal' || Number(target.slotNo) <= PERSONAL_MAX_SLOT;
+        if (isPersonal && getStudentSeatNo(state.user.studentNo) !== Number(target.slotNo)) {
+          throw new Error(`${target.slotNo}번 학생 전용 칸입니다.`);
+        }
+
+        if (target.photoData || target.freePassAt) {
+          throw new Error('방금 다른 친구가 먼저 인증한 칸입니다. 다른 빈 칸을 선택해 주세요!');
+        }
+
+        const nextMissions = (latest.missions || []).map(m => {
+          if (m.missionId !== missionId) return m;
+          return {
+            ...m,
+            photoData: compressedData,
+            photoNote: note,
+            uploadedBy: `${state.user.studentNo} ${state.user.name}`,
+            uploadedAt: formatNow()
+          };
+        });
+
+        await updateDoc(classRef, { missions: nextMissions });
+        window.closeSubmitModal();
+
+        const nextBingo = evaluateBingo(nextMissions);
+        if (nextBingo.isSuccess) {
+          toast(`🏆 빙고 ${nextBingo.lineCount}줄 완성! 미션 성공!`);
+        } else {
+          toast(`사진과 설명이 반 친구들에게 공유되었습니다! (빙고 ${nextBingo.lineCount}/${TARGET_BINGO_LINES}줄)`);
+        }
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.toggleClassLogOpen = async function (classNo, nextOpen) {
+      setBusy(true);
+      try {
+        await updateDoc(doc(db, 'classes', String(classNo)), { logOpen: Boolean(nextOpen) });
+        toast(`${classNo}반 마무리 관람 소감(출석체크)을 ${nextOpen ? '오픈' : '잠금'}했습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.saveLog = async function () {
+      if (!state.classData || !state.classData.logOpen) {
+        return toast('담임 선생님이 마무리 소감을 오픈한 뒤 작성할 수 있습니다.');
+      }
+      const noInput = document.getElementById('logStudentNo');
+      const nameInput = document.getElementById('logStudentName');
+      const commentInput = document.getElementById('comment');
+
+      const studentNo = (noInput ? noInput.value : state.user.studentNo).trim();
+      const name = (nameInput ? nameInput.value : state.user.name).trim();
+      const comment = commentInput.value.trim();
+
+      if (!studentNo) return toast('학번을 입력하세요.');
+      if (!name) return toast('이름을 입력하세요.');
+      if (!comment) return toast('관람 소감을 입력하세요.');
+
+      setBusy(true);
+      try {
+        await updateDoc(doc(db, 'classes', String(state.user.classNo)), {
+          logs: arrayUnion({
+            studentNo,
+            name,
+            comment,
+            createdAt: formatNow()
+          })
+        });
+        commentInput.value = '';
+        toast('마무리 관람 소감 및 출석체크가 등록되었습니다!');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.assignTheme = async function (classNo) {
+      setBusy(true);
+      try {
+        const counts = {};
+        THEMES.forEach(t => counts[t.id] = 0);
+        Object.values(state.allClasses).forEach(c => {
+          if (c.theme && Object.prototype.hasOwnProperty.call(counts, c.theme.id)) {
+            counts[c.theme.id]++;
+          }
+        });
+        const min = Math.min(...Object.values(counts));
+        const candidates = THEMES.filter(t => counts[t.id] === min);
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+        await updateDoc(doc(db, 'classes', String(classNo)), {
+          theme: chosen,
+          themeAssignedAt: formatNow(),
+          themeAssignedBy: `${state.user.studentNo} ${state.user.name}`
+        });
+        toast(`${classNo}반 테마를 배정했습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.shuffleClassBoard = async function (classNo) {
+      if (!confirm(`${classNo}반의 빙고판 배치를 랜덤으로 섞을까요? (특별 미션은 가운데 유지, 기존 사진·소감·테마 유지)`)) return;
+      setBusy(true);
+      try {
+        const classRef = doc(db, 'classes', String(classNo));
+        const snap = await getDoc(classRef);
+        const current = snap.data();
+        const rearranged = arrangeBoardWithCenterSpecials(current.missions || []);
+        await updateDoc(classRef, { missions: rearranged });
+        toast(`${classNo}반 빙고판 배치를 랜덤으로 섞었습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.freePass = async function (missionId) {
+      setBusy(true);
+      try {
+        const classNo = state.selectedClass;
+        const nextMissions = (state.classData.missions || []).map(m => {
+          if (m.missionId !== missionId) return m;
+          return {
+            ...m,
+            freePassBy: `${state.user.studentNo} ${state.user.name}`,
+            freePassAt: formatNow()
+          };
+        });
+        await updateDoc(doc(db, 'classes', String(classNo)), { missions: nextMissions });
+        toast('자유패스로 완료 처리했습니다.');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.sendBroadcast = async function () {
+      const targetClassNo = document.getElementById('targetClass').value;
+      const message = document.getElementById('broadcastText').value.trim();
+      if (!message) return toast('방송 내용을 입력하세요.');
+      setBusy(true);
+      try {
+        await setDoc(doc(db, 'config', 'broadcasts'), {
+          items: arrayUnion({
+            targetClassNo: targetClassNo ? Number(targetClassNo) : '',
+            message,
+            sentBy: `${state.user.studentNo} ${state.user.name}`,
+            sentAt: formatNow()
+          })
+        }, { merge: true });
+        document.getElementById('broadcastText').value = '';
+        toast('실시간 작전 지령을 전송했습니다.');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.resetClass = async function (classNo) {
+      if (!confirm(`${classNo}반의 테마, 36칸 사진, 소감을 모두 초기화하고 새 랜덤 배치로 만들까요?`)) return;
+      setBusy(true);
+      try {
+        await setDoc(doc(db, 'classes', String(classNo)), {
+          classNo: Number(classNo),
+          theme: null,
+          themeAssignedAt: '',
+          themeAssignedBy: '',
+          logOpen: false,
+          missions: buildInitialMissions(Number(classNo)),
+          logs: []
+        });
+        toast(`${classNo}반을 새 랜덤 36칸 빙고판으로 초기화했습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.importStudents = async function () {
+      const raw = document.getElementById('bulkStudents').value.trim();
+      if (!raw) return toast('학생 명단을 붙여넣으세요.');
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const batch = writeBatch(db);
+      let added = 0;
+
+      for (const line of lines) {
+        const parts = line.split(/[\t,]+/).map(s => s.trim());
+        if (parts.length < 3) continue;
+        const [studentNo, name, classStr] = parts;
+        const classNo = Number(classStr.replace(/[^0-9]/g, ''));
+        if (!studentNo || !name || classNo < 1 || classNo > 9) continue;
+        batch.set(doc(db, 'students', String(studentNo)), {
+          studentNo: String(studentNo),
+          name: String(name),
+          classNo,
+          role: 'Student',
+          active: true
+        });
+        added++;
+      }
+      if (!added) return toast('형식을 확인하세요: 학번, 이름, 반 순서여야 합니다.');
+      setBusy(true);
+      try {
+        await batch.commit();
+        document.getElementById('bulkStudents').value = '';
+        toast(`학생 ${added}명 명단을 등록했습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.changeTeacherPin = async function () {
+      const nextPin = prompt('새 관리자 PIN(숫자)을 입력하세요.');
+      if (!nextPin || !nextPin.trim()) return;
+      await setDoc(doc(db, 'config', 'app'), { teacherPin: nextPin.trim() }, { merge: true });
+      toast('관리자 PIN을 변경했습니다.');
+    };
+
+    const saved = sessionStorage.getItem('opmem_user');
+    if (saved) {
+      try {
+        state.user = JSON.parse(saved);
+        state.selectedClass = state.user.role === 'Teacher' ? 1 : state.user.classNo;
+        startRealtimeSync();
+      } catch (e) {
+        renderLogin();
+      }
+    } else {
+      renderLogin();
+    }
+  </script>
+</body>
+</html>
