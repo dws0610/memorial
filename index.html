@@ -554,7 +554,6 @@
       return board;
     }
 
-    // 9반 담임(classNo === 9 또는 아이디 '309')만 랜덤 섞기 및 반 초기화 가능
     function canResetOrShuffle(user) {
       if (!user || user.role !== 'Teacher') return false;
       return Number(user.classNo) === 9 || String(user.studentNo).trim() === '309';
@@ -1279,11 +1278,20 @@
 
         <section class="panel">
           <h3>📋 학생 명단 일괄 등록 / 관리자 PIN 변경</h3>
-          <p class="muted">구글 시트나 엑셀에서 <b>학번, 이름, 반</b> 3열을 복사해서 아래에 붙여넣으면 명단이 등록됩니다.</p>
+          <p class="muted">구글 시트나 엑셀에서 <b>학번, 이름, 반</b> 3열을 복사해서 아래에 붙여넣으면 학생 명단이 등록됩니다.</p>
           <textarea id="bulkStudents" placeholder="예시 (탭 또는 쉼표 구분):&#10;30101&#9;김민수&#9;1&#10;30102&#9;이서연&#9;1&#10;30201&#9;박지훈&#9;2"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="primary" onclick="window.importStudents()">학생 명단 일괄 저장</button>
             <button class="secondary" onclick="window.changeTeacherPin()">관리자 PIN 변경</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>🎖️ 교사(관리자) 계정 일괄 등록</h3>
+          <p class="muted"><b>교사아이디, 교사이름, 담당반(0~9)</b> 3열을 복사해 붙여넣으세요. (<b>0반</b>: 부장/무담임, <b>1~8반</b>: 담임, <b>9반</b>: 최종 관리자·초기화/섞기 권한)</p>
+          <textarea id="bulkTeachers" placeholder="예시 (탭 또는 쉼표 구분):&#10;300&#9;홍길동&#9;0&#10;301&#9;김철수&#9;1&#10;309&#9;박민수&#9;9"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" onclick="window.importTeachers()">교사 계정 일괄 저장</button>
           </div>
         </section>`;
     }
@@ -1669,6 +1677,42 @@
         await batch.commit();
         document.getElementById('bulkStudents').value = '';
         toast(`학생 ${added}명 명단을 등록했습니다.`);
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    window.importTeachers = async function () {
+      if (!state.user || state.user.role !== 'Teacher') return;
+      const raw = document.getElementById('bulkTeachers').value.trim();
+      if (!raw) return toast('교사 명단을 붙여넣으세요.');
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const batch = writeBatch(db);
+      let added = 0;
+
+      for (const line of lines) {
+        const parts = line.split(/[\t,]+/).map(s => s.trim());
+        if (parts.length < 3) continue;
+        const [teacherId, name, classStr] = parts;
+        const classNo = Number(classStr.replace(/[^0-9]/g, ''));
+        if (!teacherId || !name || Number.isNaN(classNo) || classNo < 0 || classNo > 9) continue;
+        batch.set(doc(db, 'students', String(teacherId)), {
+          studentNo: String(teacherId),
+          name: String(name),
+          classNo,
+          role: 'Teacher',
+          active: true
+        });
+        added++;
+      }
+      if (!added) return toast('형식을 확인하세요: 교사아이디, 교사이름, 담당반(0~9) 순서여야 합니다.');
+      setBusy(true);
+      try {
+        await batch.commit();
+        document.getElementById('bulkTeachers').value = '';
+        toast(`교사 계정 ${added}명을 등록했습니다.`);
       } catch (e) {
         toast(e.message);
       } finally {
