@@ -264,7 +264,6 @@
     <footer class="foot">1~9반 실시간 반별 공유 · 3열/중앙 특별 미션 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
   </div>
 
-  <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
   <div id="photoDetailModal" class="modal hidden" onclick="window.closePhotoDetail()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -278,7 +277,6 @@
     </div>
   </div>
 
-  <!-- 학생 사진 + 짧은 소개글/인상 깊었던 점 작성 모달 -->
   <div id="submitModal" class="modal hidden">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -321,8 +319,6 @@
     const TARGET_BINGO_LINES = 6;
     const PERSONAL_MAX_SLOT = 28;
     const SPECIAL_START_SLOT = 30;
-
-    // 6x6(인덱스 0~35): 세로 3번째 줄(col=2 -> 2, 8, 14, 20, 26, 32) 및 중앙(14, 20과 인접 중앙 15)
     const CENTER_SPECIAL_INDICES = [2, 8, 14, 15, 20, 26, 32];
 
     const THEMES = [
@@ -332,14 +328,6 @@
       { id: 'T04', name: '호국 영웅과 수호 상징 탐색 작전', description: '호국 인물, 태극기, 각 군 상징 등 수호의 의미가 담긴 전시물을 찾아 촬영합니다.' }
     ];
 
-    // 30~36번 특별 미션 (3열 상단->중앙->하단 및 중앙 인접 배치 순서)
-    // idx 2(3열 1행): 남자친구들끼리
-    // idx 8(3열 2행): 여자친구들끼리
-    // idx 14(3열 3행·중앙): 담임 선생님과 접선
-    // idx 15(4열 3행·중앙인접): 우리 반 대표 전시물
-    // idx 20(3열 4행·중앙): 반 단체 사진
-    // idx 26(3열 5행): 전시실 전경사진 1
-    // idx 32(3열 6행): 전시실 전경사진 2
     const SPECIAL_MISSIONS = [
       ['남자친구들끼리', '남자친구들끼리 전시물 앞에서 함께 인증 사진을 촬영합니다.'],
       ['여자친구들끼리', '여자친구들끼리 전시물 앞에서 함께 인증 사진을 촬영합니다.'],
@@ -400,7 +388,6 @@
       };
     }
 
-    // 해당 반의 모든 학생이 활동(사진 업로드 또는 소감 제출)했는지 확인
     function evaluateAllStudentsParticipated(classNo, missions, logs, studentsList) {
       const classStudents = (studentsList || []).filter(
         s => Number(s.classNo) === Number(classNo) && s.active && s.role !== 'Teacher'
@@ -438,7 +425,6 @@
       return copy;
     }
 
-    // 특별 미션(30~36번)은 3열/중앙 지정 위치에 배치하고, 나머지 29칸은 바깥 자리에 랜덤 배치
     function arrangeBoardWithCenterSpecials(missions) {
       const centerSet = new Set(CENTER_SPECIAL_INDICES);
       const specials = missions.filter(m => m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT);
@@ -469,7 +455,6 @@
       allClasses: {},
       students: [],
       broadcasts: [],
-      teacherPin: '1234',
       loading: false,
       unsubs: [],
       pendingUpload: null
@@ -544,14 +529,15 @@
       return arrangeBoardWithCenterSpecials(list);
     }
 
-    async function ensureInitialized() {
-      const configRef = doc(db, 'config', 'app');
-      const configSnap = await getDoc(configRef);
-      if (!configSnap.exists()) {
-        const batch = writeBatch(db);
-        batch.set(configRef, { teacherPin: '1234', initializedAt: formatNow() });
-        for (let c = 1; c <= 9; c++) {
-          batch.set(doc(db, 'classes', String(c)), {
+    // 기본 관리자 계정·PIN을 하드코딩하지 않고, 미생성 반 문서만 안전하게 준비
+    async function ensureClassesReady() {
+      const batch = writeBatch(db);
+      let hasWrite = false;
+      for (let c = 1; c <= 9; c++) {
+        const ref = doc(db, 'classes', String(c));
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          batch.set(ref, {
             classNo: c,
             theme: null,
             themeAssignedAt: '',
@@ -560,17 +546,10 @@
             missions: buildInitialMissions(c),
             logs: []
           });
+          hasWrite = true;
         }
-        batch.set(doc(db, 'students', '0000'), {
-          studentNo: '0000', name: '선생님', classNo: 1, role: 'Teacher', active: true
-        });
-        batch.set(doc(db, 'students', '30101'), {
-          studentNo: '30101', name: '테스트학생', classNo: 1, role: 'Student', active: true
-        });
-        await batch.commit();
-      } else {
-        state.teacherPin = configSnap.data().teacherPin || '1234';
       }
+      if (hasWrite) await batch.commit();
     }
 
     function clearListeners() {
@@ -613,31 +592,25 @@
 
           <p class="muted" style="margin-top:10px">
             ${isTeacher
-              ? '교사 계정과 관리자 PIN으로 반별 현황, 사진 설명, 마무리 소감 오픈을 관리합니다.'
-              : '학생 명단에 등록된 학번과 이름을 입력해 우리 반 실시간 작전에 참여하세요.'}
+              ? '등록된 교사 계정과 관리자 PIN을 입력해 주세요.'
+              : '학생 명단에 등록된 학번과 이름을 입력해 입장해 주세요.'}
           </p>
 
           <div style="text-align:left;max-width:340px;margin:16px auto 0">
             ${isTeacher ? `
-              <label for="teacherId">교사 아이디(학번)</label>
-              <input id="teacherId" autocomplete="off" value="0000" placeholder="기본: 0000">
+              <label for="teacherId">교사 아이디</label>
+              <input id="teacherId" autocomplete="off" placeholder="교사 아이디 입력">
               <label for="teacherName">교사 이름</label>
-              <input id="teacherName" autocomplete="off" value="선생님" placeholder="기본: 선생님">
+              <input id="teacherName" autocomplete="off" placeholder="교사 이름 입력">
               <label for="teacherPin">관리자 PIN</label>
-              <input id="teacherPin" type="password" inputmode="numeric" autocomplete="off" placeholder="기본 PIN: 1234" onkeydown="if(event.key==='Enter')window.login()">
+              <input id="teacherPin" type="password" inputmode="numeric" autocomplete="off" placeholder="관리자 PIN 입력" onkeydown="if(event.key==='Enter')window.login()">
               <button class="primary full" style="background:#3b82f6;color:#fff" onclick="window.login()">교사 대시보드 접속</button>
-              <div class="notice">
-                최초 접속 기본값은 <b>0000 / 선생님 / PIN 1234</b>입니다. 반별 소감(출석체크) 오픈/잠금 및 명단 등록이 가능합니다.
-              </div>
             ` : `
               <label for="studentNo">학번</label>
-              <input id="studentNo" inputmode="numeric" autocomplete="off" placeholder="예: 30901" maxlength="12">
+              <input id="studentNo" inputmode="numeric" autocomplete="off" placeholder="학번 입력" maxlength="12">
               <label for="studentName">이름</label>
               <input id="studentName" autocomplete="off" placeholder="이름 입력" maxlength="30" onkeydown="if(event.key==='Enter')window.login()">
               <button class="primary full" onclick="window.login()">작전 구역 입장</button>
-              <div class="notice">
-                반 모든 친구들이 활동에 참여하면 <b>BINGO MISSION COMPLETE</b>가 달성됩니다!
-              </div>
             `}
           </div>
         </section>`;
@@ -647,7 +620,7 @@
       const isTeacher = state.loginMode === 'Teacher';
       setBusy(true);
       try {
-        await ensureInitialized();
+        await ensureClassesReady();
 
         if (isTeacher) {
           const id = document.getElementById('teacherId').value.trim();
@@ -656,8 +629,8 @@
           if (!id || !name || !pin) throw new Error('교사 아이디, 이름, PIN을 모두 입력하세요.');
 
           const configSnap = await getDoc(doc(db, 'config', 'app'));
-          const expectedPin = configSnap.exists() ? String(configSnap.data().teacherPin || '1234') : '1234';
-          if (pin !== expectedPin) throw new Error('관리자 PIN이 일치하지 않습니다.');
+          const expectedPin = configSnap.exists() ? String(configSnap.data().teacherPin || '') : '';
+          if (!expectedPin || pin !== expectedPin) throw new Error('관리자 PIN이 일치하지 않습니다.');
 
           const teacherSnap = await getDoc(doc(db, 'students', id));
           if (!teacherSnap.exists() || teacherSnap.data().role !== 'Teacher' || String(teacherSnap.data().name).trim() !== name) {
@@ -721,7 +694,6 @@
       });
       state.unsubs.push(unsubBroadcast);
 
-      // 학생 명단 구독(교사·학생 모두 전원 활동 판정에 활용)
       const unsubStudents = onSnapshot(collection(db, 'students'), (snap) => {
         state.students = snap.docs.map(d => d.data());
         render();
