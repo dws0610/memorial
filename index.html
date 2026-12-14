@@ -67,6 +67,7 @@
     .primary { background: var(--orange); color: #17120a; }
     .secondary { background: #172338; border: 1px solid var(--line); color: var(--text); }
     .danger { background: #421e2b; border: 1px solid #75303a; color: #ffadb2; }
+    .danger.sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
     .success-btn { background: #0f3b2e; border: 1px solid #10c58b; color: #6ee7b7; }
     .full { width: 100%; margin-top: 15px; }
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -199,6 +200,18 @@
     .logs { display: grid; gap: 7px; margin-top: 10px; }
     .log { background: #080d18; border: 1px solid #202d40; border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.5; }
     .log b { color: #ffc24f; margin-right: 6px; }
+    .broadcast-manage-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #080d18;
+      border: 1px solid #202d40;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+    .broadcast-manage-body { flex: 1; min-width: 0; word-break: break-word; }
     .submission-card {
       background: #080d18; border: 1px solid #202d40; border-radius: 12px; padding: 11px;
       display: grid; gap: 8px;
@@ -233,7 +246,6 @@
       padding: 11px 13px; font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word;
     }
 
-    /* 실시간 긴급 작전 지령 팝업 창 (떴다가 5초 뒤 사라짐) */
     .broadcast-overlay {
       position: fixed;
       inset: 0;
@@ -341,10 +353,9 @@
       <div id="identity" class="pill">로그인 전</div>
     </header>
     <main id="app"></main>
-    <footer class="foot">1~9반 실시간 반별 공유 · 긴급 작전 지령 팝업 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
+    <footer class="foot">1~9반 실시간 반별 공유 · 소리·진동 긴급 지령 팝업 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
   </div>
 
-  <!-- 긴급 작전 지령 팝업 (방송 시 떴다가 5초 뒤 사라짐) -->
   <div id="broadcastModal" class="broadcast-overlay hidden" onclick="window.closeBroadcastPopup()">
     <div class="broadcast-popup" onclick="event.stopPropagation()">
       <div class="broadcast-badge">📢 긴급 작전 지령 방송</div>
@@ -360,7 +371,6 @@
     </div>
   </div>
 
-  <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
   <div id="photoDetailModal" class="modal hidden" onclick="window.closePhotoDetail()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -374,7 +384,6 @@
     </div>
   </div>
 
-  <!-- 학생 사진 + 짧은 소개글/인상 깊었던 점 작성 모달 -->
   <div id="submitModal" class="modal hidden">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -545,6 +554,12 @@
       return board;
     }
 
+    // 9반 담임(classNo === 9 또는 아이디 '309')만 랜덤 섞기 및 반 초기화 가능
+    function canResetOrShuffle(user) {
+      if (!user || user.role !== 'Teacher') return false;
+      return Number(user.classNo) === 9 || String(user.studentNo).trim() === '309';
+    }
+
     const state = {
       loginMode: 'Student',
       user: null,
@@ -557,6 +572,7 @@
       lastShownBroadcastKey: sessionStorage.getItem('opmem_last_broadcast') || '',
       broadcastTimer: null,
       broadcastFadeTimer: null,
+      audioCtx: null,
       loading: false,
       unsubs: [],
       pendingUpload: null
@@ -583,6 +599,50 @@
       const d = new Date();
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getBroadcastKey(item) {
+      return `${item?.sentAt || ''}|${item?.targetClassNo ?? ''}|${item?.message || ''}`;
+    }
+
+    function triggerAlertSoundAndVibration() {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate([180, 90, 180]);
+        }
+      } catch (e) {}
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!state.audioCtx) state.audioCtx = new AudioContextClass();
+        const ctx = state.audioCtx;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+
+        const now = ctx.currentTime;
+        const notes = [
+          { freq: 880, start: 0, duration: 0.14 },
+          { freq: 1174.66, start: 0.18, duration: 0.22 }
+        ];
+
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.duration + 0.02);
+        });
+      } catch (e) {}
     }
 
     function getStudentSeatNo(studentNo) {
@@ -663,7 +723,13 @@
       if (!state.user) {
         el.textContent = '로그인 전';
       } else if (state.user.role === 'Teacher') {
-        el.innerHTML = `<span class="live-dot"></span>교사 관리자 · ${esc(state.user.name)}`;
+        const cNum = Number(state.user.classNo);
+        const roleTag = canResetOrShuffle(state.user)
+          ? '최종 관리자(9반)'
+          : cNum === 0
+            ? '0반(부장)'
+            : `${cNum}반 담임`;
+        el.innerHTML = `<span class="live-dot"></span>${esc(roleTag)} · ${esc(state.user.name)}`;
       } else {
         const seat = getStudentSeatNo(state.user.studentNo);
         const seatLabel = seat ? ` (${seat}번 칸)` : '';
@@ -671,7 +737,6 @@
       }
     }
 
-    // 새 작전 지령 방송 도착 시 화면 중앙 팝업 띄우고 5초 후 자동 소멸
     function showBroadcastPopup(item) {
       if (!item || !item.message) return;
       const overlay = document.getElementById('broadcastModal');
@@ -686,12 +751,12 @@
       metaEl.textContent = `${targetLabel} · ${item.sentAt || ''}`;
       msgEl.textContent = item.message;
 
-      // 애니메이션 재시작
       fillEl.style.animation = 'none';
       void fillEl.offsetWidth;
       fillEl.style.animation = 'shrinkBar 5s linear forwards';
 
       overlay.classList.remove('hidden', 'closing');
+      triggerAlertSoundAndVibration();
 
       state.broadcastTimer = setTimeout(() => {
         window.closeBroadcastPopup();
@@ -720,7 +785,7 @@
         return;
       }
       const latest = relevant[relevant.length - 1];
-      const key = `${latest.sentAt || ''}|${latest.targetClassNo || ''}|${latest.message || ''}`;
+      const key = getBroadcastKey(latest);
 
       if (!state.broadcastInitialized) {
         state.broadcastInitialized = true;
@@ -760,7 +825,7 @@
 
           <p class="muted" style="margin-top:10px">
             ${isTeacher
-              ? '등록된 교사 계정과 관리자 PIN을 입력해 주세요.'
+              ? '교사 아이디, 교사 이름, 관리자 PIN을 입력해 주세요.'
               : '학생 명단에 등록된 학번과 이름을 입력해 입장해 주세요.'}
           </p>
 
@@ -805,13 +870,16 @@
             throw new Error('등록된 교사 계정 정보가 아닙니다.');
           }
 
+          const tData = teacherSnap.data();
+          const assignedClass = Number(tData.classNo ?? 0);
+
           state.user = {
-            studentNo: id,
-            name,
-            classNo: 1,
+            studentNo: String(tData.studentNo || id),
+            name: String(tData.name),
+            classNo: assignedClass,
             role: 'Teacher'
           };
-          state.selectedClass = 1;
+          state.selectedClass = assignedClass >= 1 && assignedClass <= 9 ? assignedClass : 1;
         } else {
           const no = document.getElementById('studentNo').value.trim();
           const name = document.getElementById('studentName').value.trim();
@@ -1065,6 +1133,7 @@
       const bingo = evaluateBingo(missions);
       const participation = evaluateAllStudentsParticipated(d.classNo, missions, d.logs, state.students);
       const isLogOpen = Boolean(d.logOpen);
+      const allowAdminActions = canResetOrShuffle(state.user);
 
       const classCards = Array.from({ length: 9 }, (_, i) => i + 1).map(cNo => {
         const c = state.allClasses[cNo] || { classNo: cNo, theme: null, missions: [], logs: [], logOpen: false };
@@ -1135,9 +1204,28 @@
         `<div class="log"><b>${esc(l.studentNo ? l.studentNo + ' ' : '')}${esc(l.name)}</b>${esc(l.comment)}<div class="small">${esc(l.createdAt)}</div></div>`
       ).join('');
 
+      const broadcastListHtml = state.broadcasts.length
+        ? state.broadcasts.map((b, idx) => {
+            const targetText = b.targetClassNo ? `${b.targetClassNo}반` : '전체 학급';
+            return `
+              <div class="broadcast-manage-item">
+                <div class="broadcast-manage-body">
+                  <b>[${esc(targetText)}]</b> ${esc(b.message)}
+                  <div class="small">${esc(b.sentAt || '')} · ${esc(b.sentBy || '')}</div>
+                </div>
+                <button type="button" class="danger sm fixed" onclick="window.deleteBroadcast(${idx})">삭제</button>
+              </div>`;
+          }).slice().reverse().join('')
+        : '<div class="small">발송된 작전 지령이 없습니다.</div>';
+
+      const adminBoardControls = allowAdminActions
+        ? `<button class="secondary fixed" onclick="window.shuffleClassBoard(${d.classNo})">🔀 배치 랜덤 섞기</button>
+           <button class="danger fixed" onclick="window.resetClass(${d.classNo})">${d.classNo}반 초기화(랜덤 36칸)</button>`
+        : `<span class="pill fixed">조회·운영 전용 (초기화/섞기는 최종 관리자 전용)</span>`;
+
       document.getElementById('app').innerHTML = `
         <div class="row" style="margin-bottom:10px">
-          <span class="pill">교사 관리자 대시보드 (실시간 반별 모니터링)</span>
+          <span class="pill">교사 대시보드 · ${allowAdminActions ? '최종 관리자 권한' : '담임/교사 열람·운영 권한'}</span>
           <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
         </div>
 
@@ -1151,8 +1239,7 @@
         <section class="panel">
           <div class="row">
             <h2 style="margin:0">${d.classNo}반 빙고판 상세 (${done}/${totalCount}칸)</h2>
-            <button class="secondary fixed" onclick="window.shuffleClassBoard(${d.classNo})">🔀 배치 랜덤 섞기</button>
-            <button class="danger fixed" onclick="window.resetClass(${d.classNo})">${d.classNo}반 초기화(랜덤 36칸)</button>
+            ${adminBoardControls}
           </div>
           ${d.theme ? `<div class="notice"><b>${esc(d.theme.name)}</b> · ${esc(d.theme.description)}</div>` : ''}
           <div class="grid-36-wrap" style="margin-top:12px">
@@ -1178,7 +1265,7 @@
         </section>
 
         <section class="panel">
-          <h3>📢 작전 지령 방송 (학생 화면에 5초간 팝업 표시)</h3>
+          <h3>📢 작전 지령 방송 (학생 화면에 소리·진동과 함께 5초간 팝업)</h3>
           <div class="row stack">
             <select id="targetClass">
               <option value="">전체 학급</option>
@@ -1187,6 +1274,7 @@
             <input id="broadcastText" maxlength="300" placeholder="학생들에게 보낼 실시간 긴급 지령">
           </div>
           <button class="primary" style="margin-top:8px" onclick="window.sendBroadcast()">방송 보내기</button>
+          <div class="logs" style="margin-top:14px">${broadcastListHtml}</div>
         </section>
 
         <section class="panel">
@@ -1443,6 +1531,9 @@
     };
 
     window.shuffleClassBoard = async function (classNo) {
+      if (!canResetOrShuffle(state.user)) {
+        return toast('배치 랜덤 섞기는 최종 관리자(9반 담임)만 실행할 수 있습니다.');
+      }
       if (!confirm(`${classNo}반의 빙고판 배치를 랜덤으로 섞을까요? (특별 미션 3열/중앙 유지, 기존 사진·소감·테마 유지)`)) return;
       setBusy(true);
       try {
@@ -1503,7 +1594,33 @@
       }
     };
 
+    window.deleteBroadcast = async function (index) {
+      if (!state.user || state.user.role !== 'Teacher') return;
+      const target = state.broadcasts[index];
+      if (!target) return;
+      if (!confirm(`"${target.message}" 작전 지령을 삭제할까요?`)) return;
+
+      setBusy(true);
+      try {
+        const nextItems = state.broadcasts.filter((_, i) => i !== index);
+        await setDoc(doc(db, 'config', 'broadcasts'), { items: nextItems });
+        if (getBroadcastKey(target) === state.lastShownBroadcastKey) {
+          const nextLatest = nextItems.length ? nextItems[nextItems.length - 1] : null;
+          state.lastShownBroadcastKey = nextLatest ? getBroadcastKey(nextLatest) : '';
+          sessionStorage.setItem('opmem_last_broadcast', state.lastShownBroadcastKey);
+        }
+        toast('작전 지령을 삭제했습니다.');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
     window.resetClass = async function (classNo) {
+      if (!canResetOrShuffle(state.user)) {
+        return toast('반 초기화는 최종 관리자(9반 담임)만 실행할 수 있습니다.');
+      }
       if (!confirm(`${classNo}반의 테마, 36칸 사진, 소감을 모두 초기화하고 새 랜덤 배치로 만들까요?`)) return;
       setBusy(true);
       try {
@@ -1570,7 +1687,10 @@
     if (saved) {
       try {
         state.user = JSON.parse(saved);
-        state.selectedClass = state.user.role === 'Teacher' ? 1 : state.user.classNo;
+        const cNum = Number(state.user.classNo);
+        state.selectedClass = state.user.role === 'Teacher'
+          ? (cNum >= 1 && cNum <= 9 ? cNum : 1)
+          : state.user.classNo;
         startRealtimeSync();
       } catch (e) {
         renderLogin();
