@@ -232,6 +232,86 @@
       background: #080d18; border: 1px solid #24334d; border-radius: 11px;
       padding: 11px 13px; font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word;
     }
+
+    /* 실시간 긴급 작전 지령 팝업 창 (떴다가 5초 뒤 사라짐) */
+    .broadcast-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 7, 14, 0.72);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      animation: fadeInModal 0.25s ease-out;
+    }
+    .broadcast-overlay.closing {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .broadcast-popup {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(155deg, #2a1d0d, #11192c 65%);
+      border: 2px solid var(--orange);
+      border-radius: 18px;
+      padding: 20px 18px 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.8), 0 0 28px rgba(255, 164, 0, 0.3);
+      animation: popInCard 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+    .broadcast-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 164, 0, 0.18);
+      border: 1px solid rgba(255, 164, 0, 0.55);
+      color: #ffd070;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+    .broadcast-msg {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.55;
+      color: #ffffff;
+      background: rgba(8, 13, 24, 0.75);
+      border: 1px solid rgba(255, 164, 0, 0.3);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 8px 0 12px;
+      word-break: keep-all;
+    }
+    .broadcast-timer-track {
+      height: 5px;
+      background: #080d18;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .broadcast-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--orange), #ffe082);
+      transform-origin: left center;
+      animation: shrinkBar 5s linear forwards;
+    }
+    @keyframes fadeInModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes popInCard {
+      from { opacity: 0; transform: scale(0.9) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes shrinkBar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
     .busy { opacity: .6; pointer-events: none; }
     .toast {
       position: fixed; z-index: 30; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -261,9 +341,26 @@
       <div id="identity" class="pill">로그인 전</div>
     </header>
     <main id="app"></main>
-    <footer class="foot">1~9반 실시간 반별 공유 · 3열/중앙 특별 미션 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
+    <footer class="foot">1~9반 실시간 반별 공유 · 긴급 작전 지령 팝업 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
   </div>
 
+  <!-- 긴급 작전 지령 팝업 (방송 시 떴다가 5초 뒤 사라짐) -->
+  <div id="broadcastModal" class="broadcast-overlay hidden" onclick="window.closeBroadcastPopup()">
+    <div class="broadcast-popup" onclick="event.stopPropagation()">
+      <div class="broadcast-badge">📢 긴급 작전 지령 방송</div>
+      <div id="broadcastPopupMeta" class="small"></div>
+      <div id="broadcastPopupMsg" class="broadcast-msg"></div>
+      <div class="broadcast-timer-track">
+        <div id="broadcastTimerFill" class="broadcast-timer-fill"></div>
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <span class="small">5초 후 자동으로 닫힙니다</span>
+        <button type="button" class="primary fixed" onclick="window.closeBroadcastPopup()">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
   <div id="photoDetailModal" class="modal hidden" onclick="window.closePhotoDetail()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -277,6 +374,7 @@
     </div>
   </div>
 
+  <!-- 학생 사진 + 짧은 소개글/인상 깊었던 점 작성 모달 -->
   <div id="submitModal" class="modal hidden">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -455,6 +553,10 @@
       allClasses: {},
       students: [],
       broadcasts: [],
+      broadcastInitialized: false,
+      lastShownBroadcastKey: sessionStorage.getItem('opmem_last_broadcast') || '',
+      broadcastTimer: null,
+      broadcastFadeTimer: null,
       loading: false,
       unsubs: [],
       pendingUpload: null
@@ -529,7 +631,6 @@
       return arrangeBoardWithCenterSpecials(list);
     }
 
-    // 기본 관리자 계정·PIN을 하드코딩하지 않고, 미생성 반 문서만 안전하게 준비
     async function ensureClassesReady() {
       const batch = writeBatch(db);
       let hasWrite = false;
@@ -567,6 +668,73 @@
         const seat = getStudentSeatNo(state.user.studentNo);
         const seatLabel = seat ? ` (${seat}번 칸)` : '';
         el.innerHTML = `<span class="live-dot"></span>${state.user.classNo}반${seatLabel} · ${esc(state.user.name)}`;
+      }
+    }
+
+    // 새 작전 지령 방송 도착 시 화면 중앙 팝업 띄우고 5초 후 자동 소멸
+    function showBroadcastPopup(item) {
+      if (!item || !item.message) return;
+      const overlay = document.getElementById('broadcastModal');
+      const metaEl = document.getElementById('broadcastPopupMeta');
+      const msgEl = document.getElementById('broadcastPopupMsg');
+      const fillEl = document.getElementById('broadcastTimerFill');
+
+      clearTimeout(state.broadcastTimer);
+      clearTimeout(state.broadcastFadeTimer);
+
+      const targetLabel = item.targetClassNo ? `${item.targetClassNo}반 대상` : '전 학급 공통';
+      metaEl.textContent = `${targetLabel} · ${item.sentAt || ''}`;
+      msgEl.textContent = item.message;
+
+      // 애니메이션 재시작
+      fillEl.style.animation = 'none';
+      void fillEl.offsetWidth;
+      fillEl.style.animation = 'shrinkBar 5s linear forwards';
+
+      overlay.classList.remove('hidden', 'closing');
+
+      state.broadcastTimer = setTimeout(() => {
+        window.closeBroadcastPopup();
+      }, 5000);
+    }
+
+    window.closeBroadcastPopup = function () {
+      const overlay = document.getElementById('broadcastModal');
+      if (overlay.classList.contains('hidden')) return;
+      clearTimeout(state.broadcastTimer);
+      clearTimeout(state.broadcastFadeTimer);
+      overlay.classList.add('closing');
+      state.broadcastFadeTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('closing');
+      }, 320);
+    };
+
+    function checkIncomingBroadcast(items) {
+      if (!state.user) return;
+      const relevant = (items || []).filter(
+        b => !b.targetClassNo || state.user.role === 'Teacher' || Number(b.targetClassNo) === Number(state.user.classNo)
+      );
+      if (!relevant.length) {
+        state.broadcastInitialized = true;
+        return;
+      }
+      const latest = relevant[relevant.length - 1];
+      const key = `${latest.sentAt || ''}|${latest.targetClassNo || ''}|${latest.message || ''}`;
+
+      if (!state.broadcastInitialized) {
+        state.broadcastInitialized = true;
+        if (!state.lastShownBroadcastKey) {
+          state.lastShownBroadcastKey = key;
+          sessionStorage.setItem('opmem_last_broadcast', key);
+          return;
+        }
+      }
+
+      if (key !== state.lastShownBroadcastKey) {
+        state.lastShownBroadcastKey = key;
+        sessionStorage.setItem('opmem_last_broadcast', key);
+        showBroadcastPopup(latest);
       }
     }
 
@@ -667,6 +835,7 @@
           state.selectedClass = state.user.classNo;
         }
 
+        state.broadcastInitialized = false;
         sessionStorage.setItem('opmem_user', JSON.stringify(state.user));
         startRealtimeSync();
       } catch (e) {
@@ -678,9 +847,11 @@
 
     window.logout = function () {
       clearListeners();
+      window.closeBroadcastPopup();
       sessionStorage.removeItem('opmem_user');
       state.user = null;
       state.classData = null;
+      state.broadcastInitialized = false;
       renderLogin();
     };
 
@@ -689,7 +860,9 @@
       setIdentity();
 
       const unsubBroadcast = onSnapshot(doc(db, 'config', 'broadcasts'), (snap) => {
-        state.broadcasts = snap.exists() ? (snap.data().items || []) : [];
+        const items = snap.exists() ? (snap.data().items || []) : [];
+        state.broadcasts = items;
+        checkIncomingBroadcast(items);
         render();
       });
       state.unsubs.push(unsubBroadcast);
@@ -828,7 +1001,7 @@
           <span class="pill">${d.classNo}반 실시간 공유 · ${mySeatNo ? `내 번호: ${mySeatNo}번` : '연동중'}</span>
           <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
         </div>
-        ${announcements ? `<section class="panel"><h3>📢 작전 지령</h3>${announcements}</section>` : ''}
+        ${announcements ? `<section class="panel"><h3>📢 최근 작전 지령</h3>${announcements}</section>` : ''}
         ${renderBingoBanner(bingo, participation)}
         <section class="panel">
           <div class="stats"><span>${d.classNo}반 전체 칸 채움 현황</span><b>${done} / ${totalCount}칸</b></div>
@@ -1005,13 +1178,13 @@
         </section>
 
         <section class="panel">
-          <h3>📢 작전 지령 방송</h3>
+          <h3>📢 작전 지령 방송 (학생 화면에 5초간 팝업 표시)</h3>
           <div class="row stack">
             <select id="targetClass">
               <option value="">전체 학급</option>
               ${Array.from({ length: 9 }, (_, i) => `<option value="${i + 1}">${i + 1}반</option>`).join('')}
             </select>
-            <input id="broadcastText" maxlength="300" placeholder="학생들에게 보낼 실시간 안내">
+            <input id="broadcastText" maxlength="300" placeholder="학생들에게 보낼 실시간 긴급 지령">
           </div>
           <button class="primary" style="margin-top:8px" onclick="window.sendBroadcast()">방송 보내기</button>
         </section>
@@ -1322,7 +1495,7 @@
           })
         }, { merge: true });
         document.getElementById('broadcastText').value = '';
-        toast('실시간 작전 지령을 전송했습니다.');
+        toast('실시간 작전 지령 팝업을 전송했습니다.');
       } catch (e) {
         toast(e.message);
       } finally {
