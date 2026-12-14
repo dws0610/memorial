@@ -63,7 +63,7 @@
     }
     textarea { min-height: 84px; resize: vertical; }
     button { border: 0; border-radius: 11px; padding: 11px 14px; font: inherit; font-weight: 800; cursor: pointer; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
     .primary { background: var(--orange); color: #17120a; }
     .secondary { background: #172338; border: 1px solid var(--line); color: var(--text); }
     .danger { background: #421e2b; border: 1px solid #75303a; color: #ffadb2; }
@@ -246,6 +246,127 @@
       padding: 11px 13px; font-size: 13px; line-height: 1.6; color: var(--text); word-break: break-word;
     }
 
+    /* 잠복 수사 브리핑 & 박물관 예절 모달 (1, 2 Page) */
+    .briefing-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(3, 6, 13, 0.88);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      animation: fadeInModal 0.25s ease-out;
+    }
+    .briefing-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(16, 197, 139, 0.03) 0px,
+          rgba(16, 197, 139, 0.03) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(155deg, #0f1c2e, #080d18 75%);
+      border: 1.5px solid #1e423e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(16, 197, 139, 0.08);
+      border-radius: 18px;
+      padding: 20px 18px;
+      animation: popInCard 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+    .briefing-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px dashed #25404b;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .classified-stamp {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      color: var(--green);
+      background: rgba(16, 197, 139, 0.12);
+      border: 1px solid rgba(16, 197, 139, 0.45);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+    .page-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .page-dots span {
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #0a1220;
+      border: 1px solid var(--line);
+    }
+    .page-dots span.active {
+      background: var(--orange);
+      color: #17120a;
+      border-color: var(--orange);
+    }
+    .dossier-box {
+      background: rgba(6, 11, 20, 0.85);
+      border: 1px solid #20344c;
+      border-left: 3px solid var(--green);
+      border-radius: 11px;
+      padding: 12px 13px;
+      margin: 10px 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+    .dossier-box.etiquette {
+      border-left-color: var(--orange);
+    }
+    .dossier-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 7px;
+      color: #dce6f7;
+    }
+    .dossier-list b {
+      color: #ffd070;
+    }
+    .agree-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255, 164, 0, 0.1);
+      border: 1px solid rgba(255, 164, 0, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 14px 0 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .agree-box input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      flex: 0 0 auto;
+      accent-color: var(--orange);
+      cursor: pointer;
+    }
+    .agree-box span {
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #fff3d6;
+    }
+
     .broadcast-overlay {
       position: fixed;
       inset: 0;
@@ -326,7 +447,7 @@
 
     .busy { opacity: .6; pointer-events: none; }
     .toast {
-      position: fixed; z-index: 30; bottom: 18px; left: 50%; transform: translateX(-50%);
+      position: fixed; z-index: 50; bottom: 18px; left: 50%; transform: translateX(-50%);
       max-width: 90vw; background: #182338; border: 1px solid var(--line);
       padding: 11px 14px; border-radius: 11px; font-size: 12px; box-shadow: 0 8px 25px #0008;
     }
@@ -353,9 +474,74 @@
       <div id="identity" class="pill">로그인 전</div>
     </header>
     <main id="app"></main>
-    <footer class="foot">1~9반 실시간 반별 공유 · 소리·진동 긴급 지령 팝업 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
+    <footer class="foot">1~9반 실시간 반별 공유 · 잠복 수사 브리핑 &amp; 박물관 관람 예절 준수</footer>
   </div>
 
+  <!-- 잠복 수사 작전 브리핑 & 박물관 예절 동의 팝업 (1, 2 Page) -->
+  <div id="briefingModal" class="briefing-overlay hidden">
+    <div class="briefing-card" onclick="event.stopPropagation()">
+      <div class="briefing-top">
+        <span class="classified-stamp">🕵️ CLASSIFIED · 잠복 수사 지령</span>
+        <div class="page-dots">
+          <span id="briefPageBadge1" class="active">1 PAGE</span>
+          <span id="briefPageBadge2">2 PAGE</span>
+        </div>
+      </div>
+
+      <!-- 1 PAGE: 잠복 수사 작전 개요 -->
+      <div id="briefingPage1">
+        <h2 style="margin:0 0 6px;color:#fff">작전명: MEMORIAL 잠복 수사 브리핑</h2>
+        <div id="briefAgentInfo" class="small" style="color:var(--green);font-weight:700"></div>
+
+        <div class="dossier-box">
+          <div style="color:var(--green);font-weight:800;margin-bottom:4px">[수사 지령 01] 현장 잠복 및 단서 채증</div>
+          <div>요원 여러분은 지금부터 <b>전쟁기념관 잠복 수사 요원</b>으로 투입됩니다. 우리 반에 배정된 작전 테마에 맞는 전시물 단서를 찾아 조용히 사진으로 채증하세요.</div>
+        </div>
+
+        <div class="dossier-box">
+          <div style="color:var(--green);font-weight:800;margin-bottom:4px">[수사 지령 02] 36칸 작전판 임무 분담</div>
+          <ul class="dossier-list">
+            <li><b>내 고유 번호 칸(1~28번):</b> 본인 출석번호 전용 칸에 테마 전시물 사진과 짧은 단서 설명을 남깁니다.</li>
+            <li><b>중앙·3열 특별 임무(7칸):</b> 담임 선생님과의 접선, 반 단체 사진, 전경 채증 등 협동 미션을 완수합니다.</li>
+            <li><b>전원 작전 완료:</b> 우리 반 요원 전원이 활동에 참여하면 <b>BINGO MISSION COMPLETE</b>가 달성됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="primary" onclick="window.setBriefingPage(2)">다음: 박물관 잠복 수칙 확인 (2/2) ▶</button>
+        </div>
+      </div>
+
+      <!-- 2 PAGE: 박물관 예절 및 동의 -->
+      <div id="briefingPage2" class="hidden">
+        <h2 style="margin:0 0 6px;color:#fff">잠복 요원 현장 수칙 및 박물관 예절</h2>
+        <div class="small">품격 있는 잠복 수사를 위해 아래 박물관 관람 예절을 반드시 지켜주세요.</div>
+
+        <div class="dossier-box etiquette">
+          <div style="color:var(--orange);font-weight:800;margin-bottom:4px">[필수 준수] 전쟁기념관 관람 예절 5계명</div>
+          <ul class="dossier-list">
+            <li><b>정숙 유지 및 보행 안전:</b> 전시실 안에서는 큰 소리로 떠들거나 뛰어다니지 않고 조용히 이동합니다.</li>
+            <li><b>전시물 접촉 금지:</b> 유물과 유리 진열장, 모형 전시물에 손을 대거나 기대지 않습니다.</li>
+            <li><b>촬영 예절 준수:</b> 플래시와 삼각대 사용을 자제하고, 촬영 금지 표지가 있는 구역에서는 촬영하지 않습니다.</li>
+            <li><b>동선 및 시간 엄수:</b> 친구들과 흩어져 위험 구역으로 이탈하지 않으며, 공지된 집합 시간을 정확히 지킵니다.</li>
+            <li><b>쾌적한 관람 환경:</b> 전시실 내 음식물 반입을 삼가고, 쓰레기는 지정된 장소에 버립니다.</li>
+          </ul>
+        </div>
+
+        <label class="agree-box" for="etiquetteAgreeCheck">
+          <input id="etiquetteAgreeCheck" type="checkbox" onchange="window.toggleEtiquetteAgree(this.checked)">
+          <span>위 박물관 관람 예절 및 잠복 수사 수칙을 모두 확인하였으며, 이에 동의합니다.</span>
+        </label>
+
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="secondary fixed" onclick="window.setBriefingPage(1)">◀ 이전</button>
+          <button id="briefingStartBtn" type="button" class="primary" disabled onclick="window.completeBriefing()">동의합니다 · 작전 개시</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 긴급 작전 지령 팝업 (방송 시 떴다가 5초 뒤 사라짐) -->
   <div id="broadcastModal" class="broadcast-overlay hidden" onclick="window.closeBroadcastPopup()">
     <div class="broadcast-popup" onclick="event.stopPropagation()">
       <div class="broadcast-badge">📢 긴급 작전 지령 방송</div>
@@ -371,6 +557,7 @@
     </div>
   </div>
 
+  <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
   <div id="photoDetailModal" class="modal hidden" onclick="window.closePhotoDetail()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -384,6 +571,7 @@
     </div>
   </div>
 
+  <!-- 학생 사진 + 짧은 소개글/인상 깊었던 점 작성 모달 -->
   <div id="submitModal" class="modal hidden">
     <div class="modal-box" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -651,6 +839,53 @@
       return lastTwo >= 1 && lastTwo <= PERSONAL_MAX_SLOT ? lastTwo : 0;
     }
 
+    // 학생 잠복 수사 브리핑 및 박물관 예절 동의 모달 제어 (1, 2 Page)
+    function openBriefingModal(user) {
+      if (!user || user.role !== 'Student') return;
+      const seatNo = getStudentSeatNo(user.studentNo);
+      const infoEl = document.getElementById('briefAgentInfo');
+      infoEl.textContent = `요원 신원 확인: ${user.classNo}반 ${user.studentNo} ${user.name}${seatNo ? ` · 담당 구역 #${seatNo}번 칸` : ''}`;
+
+      const chk = document.getElementById('etiquetteAgreeCheck');
+      const startBtn = document.getElementById('briefingStartBtn');
+      if (chk) chk.checked = false;
+      if (startBtn) startBtn.disabled = true;
+
+      window.setBriefingPage(1);
+      document.getElementById('briefingModal').classList.remove('hidden');
+    }
+
+    window.setBriefingPage = function (page) {
+      const p1 = document.getElementById('briefingPage1');
+      const p2 = document.getElementById('briefingPage2');
+      const b1 = document.getElementById('briefPageBadge1');
+      const b2 = document.getElementById('briefPageBadge2');
+      if (!p1 || !p2) return;
+
+      const isPage2 = Number(page) === 2;
+      p1.classList.toggle('hidden', isPage2);
+      p2.classList.toggle('hidden', !isPage2);
+      b1.classList.toggle('active', !isPage2);
+      b2.classList.toggle('active', isPage2);
+    };
+
+    window.toggleEtiquetteAgree = function (checked) {
+      const btn = document.getElementById('briefingStartBtn');
+      if (btn) btn.disabled = !checked;
+    };
+
+    window.completeBriefing = function () {
+      const chk = document.getElementById('etiquetteAgreeCheck');
+      if (!chk || !chk.checked) {
+        return toast('박물관 예절 및 수칙에 동의해야 활동을 시작할 수 있습니다.');
+      }
+      if (state.user) {
+        sessionStorage.setItem('opmem_briefed_' + state.user.studentNo, '1');
+      }
+      document.getElementById('briefingModal').classList.add('hidden');
+      toast('잠복 수사 작전이 개시되었습니다. 박물관 예절을 지키며 활동하세요!');
+    };
+
     function buildInitialMissions(classNo) {
       const list = [];
       for (let slot = 1; slot <= TOTAL_SLOTS; slot++) {
@@ -825,7 +1060,7 @@
           <p class="muted" style="margin-top:10px">
             ${isTeacher
               ? '교사 아이디, 교사 이름, 관리자 PIN을 입력해 주세요.'
-              : '학생 명단에 등록된 학번과 이름을 입력해 입장해 주세요.'}
+              : '학생 명단에 등록된 학번과 이름을 입력해 잠복 수사에 합류하세요.'}
           </p>
 
           <div style="text-align:left;max-width:340px;margin:16px auto 0">
@@ -905,6 +1140,11 @@
         state.broadcastInitialized = false;
         sessionStorage.setItem('opmem_user', JSON.stringify(state.user));
         startRealtimeSync();
+
+        // 학생 로그인 시 잠복 수사 브리핑 및 박물관 예절 동의 팝업 열기
+        if (state.user.role === 'Student') {
+          openBriefingModal(state.user);
+        }
       } catch (e) {
         toast(e.message);
       } finally {
@@ -915,6 +1155,10 @@
     window.logout = function () {
       clearListeners();
       window.closeBroadcastPopup();
+      document.getElementById('briefingModal').classList.add('hidden');
+      if (state.user && state.user.studentNo) {
+        sessionStorage.removeItem('opmem_briefed_' + state.user.studentNo);
+      }
       sessionStorage.removeItem('opmem_user');
       state.user = null;
       state.classData = null;
@@ -1041,6 +1285,12 @@
       return completeBox + successBox + statusPanel;
     }
 
+    window.reopenBriefing = function () {
+      if (state.user && state.user.role === 'Student') {
+        openBriefingModal(state.user);
+      }
+    };
+
     function renderStudent() {
       const d = state.classData;
       const missions = d.missions || [];
@@ -1065,7 +1315,8 @@
 
       document.getElementById('app').innerHTML = `
         <div class="row" style="margin-bottom:10px">
-          <span class="pill">${d.classNo}반 실시간 공유 · ${mySeatNo ? `내 번호: ${mySeatNo}번` : '연동중'}</span>
+          <span class="pill">${d.classNo}반 잠복 작전 · ${mySeatNo ? `내 번호: ${mySeatNo}번` : '연동중'}</span>
+          <button class="secondary fixed" onclick="window.reopenBriefing()">🕵️ 작전 브리핑·예절</button>
           <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
         </div>
         ${announcements ? `<section class="panel"><h3>📢 최근 작전 지령</h3>${announcements}</section>` : ''}
@@ -1736,6 +1987,9 @@
           ? (cNum >= 1 && cNum <= 9 ? cNum : 1)
           : state.user.classNo;
         startRealtimeSync();
+        if (state.user.role === 'Student' && !sessionStorage.getItem('opmem_briefed_' + state.user.studentNo)) {
+          openBriefingModal(state.user);
+        }
       } catch (e) {
         renderLogin();
       }
