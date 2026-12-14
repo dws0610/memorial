@@ -161,6 +161,18 @@
       background: linear-gradient(135deg, rgba(255, 164, 0, 0.2), rgba(16, 197, 139, 0.14));
       text-align: center;
     }
+    .complete-banner {
+      border: 2px solid var(--green);
+      background: linear-gradient(135deg, rgba(16, 197, 139, 0.24), rgba(59, 130, 246, 0.18));
+      text-align: center;
+    }
+    .complete-title {
+      color: #6ee7b7;
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 950;
+      letter-spacing: 1.5px;
+      margin: 4px 0;
+    }
     .bingo-lines-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .line-tag {
       font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
@@ -249,7 +261,7 @@
       <div id="identity" class="pill">로그인 전</div>
     </header>
     <main id="app"></main>
-    <footer class="foot">1~9반 실시간 반별 공유 · 사진 설명 보기 &amp; 마무리 관람 소감(출석체크)</footer>
+    <footer class="foot">1~9반 실시간 반별 공유 · 3열/중앙 특별 미션 &amp; 전원 활동 시 BINGO MISSION COMPLETE</footer>
   </div>
 
   <!-- 사진 및 학생 작성 설명 상세 보기 모달 -->
@@ -309,7 +321,9 @@
     const TARGET_BINGO_LINES = 6;
     const PERSONAL_MAX_SLOT = 28;
     const SPECIAL_START_SLOT = 30;
-    const CENTER_SPECIAL_INDICES = [8, 14, 15, 19, 20, 21, 26];
+
+    // 6x6(인덱스 0~35): 세로 3번째 줄(col=2 -> 2, 8, 14, 20, 26, 32) 및 중앙(14, 20과 인접 중앙 15)
+    const CENTER_SPECIAL_INDICES = [2, 8, 14, 15, 20, 26, 32];
 
     const THEMES = [
       { id: 'T01', name: '기동·항공·해상 대형 장비 작전', description: '전쟁기념관 안팎에서 전차, 항공기, 함정 등 대형 장비를 찾아 촬영합니다.' },
@@ -318,14 +332,22 @@
       { id: 'T04', name: '호국 영웅과 수호 상징 탐색 작전', description: '호국 인물, 태극기, 각 군 상징 등 수호의 의미가 담긴 전시물을 찾아 촬영합니다.' }
     ];
 
+    // 30~36번 특별 미션 (3열 상단->중앙->하단 및 중앙 인접 배치 순서)
+    // idx 2(3열 1행): 남자친구들끼리
+    // idx 8(3열 2행): 여자친구들끼리
+    // idx 14(3열 3행·중앙): 담임 선생님과 접선
+    // idx 15(4열 3행·중앙인접): 우리 반 대표 전시물
+    // idx 20(3열 4행·중앙): 반 단체 사진
+    // idx 26(3열 5행): 전시실 전경사진 1
+    // idx 32(3열 6행): 전시실 전경사진 2
     const SPECIAL_MISSIONS = [
-      ['친구와 함께 1', '전시물 앞에서 친구와 함께 인증 사진을 촬영합니다.'],
-      ['친구와 함께 2', '다른 친구와 함께 테마에 맞는 전시물을 촬영합니다.'],
-      ['인상 깊은 전시물', '가장 기억에 남는 전시물을 찾아 촬영합니다.'],
+      ['남자친구들끼리', '남자친구들끼리 전시물 앞에서 함께 인증 사진을 촬영합니다.'],
+      ['여자친구들끼리', '여자친구들끼리 전시물 앞에서 함께 인증 사진을 촬영합니다.'],
       ['담임 선생님과 접선', '담임 선생님과 함께 기념 촬영을 합니다.'],
-      ['전시실 전경 사진', '전시실의 모습이 잘 보이도록 사진을 촬영합니다.'],
-      ['모둠·조별 인증샷', '함께 다니는 친구들과 전시물 앞에서 촬영합니다.'],
-      ['반 단체 사진', '우리 반 친구들과 함께 단체 사진을 촬영합니다.']
+      ['우리 반 대표 전시물', '우리 반을 대표할 만한 핵심 전시물을 찾아 촬영합니다.'],
+      ['반 단체 사진', '우리 반 친구들과 함께 단체 사진을 촬영합니다.'],
+      ['전시실 전경사진 1', '전시실의 모습이 잘 보이도록 전경 사진을 촬영합니다.'],
+      ['전시실 전경사진 2', '다른 각도에서 전시실 전경 사진을 촬영합니다.']
     ];
 
     function buildBingoLines() {
@@ -378,6 +400,35 @@
       };
     }
 
+    // 해당 반의 모든 학생이 활동(사진 업로드 또는 소감 제출)했는지 확인
+    function evaluateAllStudentsParticipated(classNo, missions, logs, studentsList) {
+      const classStudents = (studentsList || []).filter(
+        s => Number(s.classNo) === Number(classNo) && s.active && s.role !== 'Teacher'
+      );
+      if (!classStudents.length) {
+        return { hasRoster: false, activeCount: 0, totalCount: 0, isComplete: false };
+      }
+
+      const activeNos = new Set();
+      (missions || []).forEach(m => {
+        if (m && m.photoData && m.uploadedBy) {
+          const sNo = String(m.uploadedBy).trim().split(/\s+/)[0];
+          if (sNo) activeNos.add(sNo);
+        }
+      });
+      (logs || []).forEach(l => {
+        if (l && l.studentNo) activeNos.add(String(l.studentNo).trim());
+      });
+
+      const activeCount = classStudents.filter(s => activeNos.has(String(s.studentNo).trim())).length;
+      return {
+        hasRoster: true,
+        activeCount,
+        totalCount: classStudents.length,
+        isComplete: activeCount >= classStudents.length
+      };
+    }
+
     function shuffleArray(arr) {
       const copy = arr.slice();
       for (let i = copy.length - 1; i > 0; i--) {
@@ -387,23 +438,24 @@
       return copy;
     }
 
+    // 특별 미션(30~36번)은 3열/중앙 지정 위치에 배치하고, 나머지 29칸은 바깥 자리에 랜덤 배치
     function arrangeBoardWithCenterSpecials(missions) {
       const centerSet = new Set(CENTER_SPECIAL_INDICES);
       const specials = missions.filter(m => m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT);
-      const normals = missions.filter(m => !(m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT));
-
-      const shuffledSpecials = shuffleArray(specials);
-      const shuffledNormals = shuffleArray(normals);
+      specials.sort((a, b) => Number(a.slotNo) - Number(b.slotNo));
+      const normals = shuffleArray(
+        missions.filter(m => !(m.type === 'Special' || Number(m.slotNo) >= SPECIAL_START_SLOT))
+      );
 
       const board = new Array(TOTAL_SLOTS);
       let sIdx = 0;
       let nIdx = 0;
 
       for (let i = 0; i < TOTAL_SLOTS; i++) {
-        if (centerSet.has(i) && sIdx < shuffledSpecials.length) {
-          board[i] = shuffledSpecials[sIdx++];
+        if (centerSet.has(i) && sIdx < specials.length) {
+          board[i] = specials[sIdx++];
         } else {
-          board[i] = shuffledNormals[nIdx++];
+          board[i] = normals[nIdx++];
         }
       }
       return board;
@@ -504,7 +556,7 @@
             theme: null,
             themeAssignedAt: '',
             themeAssignedBy: '',
-            logOpen: false, // 교사가 오픈해야 학생이 마무리 소감(출석체크) 작성 가능
+            logOpen: false,
             missions: buildInitialMissions(c),
             logs: []
           });
@@ -584,7 +636,7 @@
               <input id="studentName" autocomplete="off" placeholder="이름 입력" maxlength="30" onkeydown="if(event.key==='Enter')window.login()">
               <button class="primary full" onclick="window.login()">작전 구역 입장</button>
               <div class="notice">
-                같은 반 친구들이 올린 사진과 설명을 함께 볼 수 있으며, 마무리 관람 소감은 <b>선생님 오픈 후</b> 작성합니다.
+                반 모든 친구들이 활동에 참여하면 <b>BINGO MISSION COMPLETE</b>가 달성됩니다!
               </div>
             `}
           </div>
@@ -669,6 +721,13 @@
       });
       state.unsubs.push(unsubBroadcast);
 
+      // 학생 명단 구독(교사·학생 모두 전원 활동 판정에 활용)
+      const unsubStudents = onSnapshot(collection(db, 'students'), (snap) => {
+        state.students = snap.docs.map(d => d.data());
+        render();
+      });
+      state.unsubs.push(unsubStudents);
+
       if (state.user.role === 'Teacher') {
         for (let c = 1; c <= 9; c++) {
           const unsubC = onSnapshot(doc(db, 'classes', String(c)), (snap) => {
@@ -680,11 +739,6 @@
           });
           state.unsubs.push(unsubC);
         }
-        const unsubStudents = onSnapshot(collection(db, 'students'), (snap) => {
-          state.students = snap.docs.map(d => d.data());
-          render();
-        });
-        state.unsubs.push(unsubStudents);
       } else {
         const unsubClass = onSnapshot(doc(db, 'classes', String(state.user.classNo)), (snap) => {
           if (snap.exists()) {
@@ -737,30 +791,42 @@
         </button>`;
     }
 
-    function renderBingoBanner(bingo) {
+    function renderBingoBanner(bingo, participation) {
+      const completeBox = participation && participation.isComplete
+        ? `<section class="panel complete-banner">
+             <div style="font-size:34px">🎖️</div>
+             <div class="complete-title">BINGO MISSION COMPLETE</div>
+             <div class="muted">${esc(state.classData.classNo)}반 모든 학생(${participation.totalCount}명)이 활동에 참여하여 미션을 완료했습니다!</div>
+           </section>`
+        : '';
+
       const lineTags = bingo.completedLines.length
         ? `<div class="bingo-lines-list">${bingo.completedLines.map(lbl => `<span class="line-tag">━ ${esc(lbl)} 빙고</span>`).join('')}</div>`
-        : `<div class="small" style="margin-top:6px">가로·세로·대각선 한 줄이 모두 채워지면 빙고 선이 연결됩니다. <b>${TARGET_BINGO_LINES}줄 달성 시 미션 성공!</b></div>`;
+        : `<div class="small" style="margin-top:6px">가로·세로·대각선 한 줄이 모두 채워지면 빙고 선이 연결됩니다.</div>`;
 
       const successBox = bingo.isSuccess
         ? `<section class="panel bingo-success">
-             <div style="font-size:36px">🏆</div>
-             <h2 style="color:var(--orange);margin:4px 0">미션 성공! (빙고 ${bingo.lineCount}줄 완성)</h2>
-             <div class="muted">우리 반이 목표 빙고 ${TARGET_BINGO_LINES}줄을 완성해 작전에 성공했습니다!</div>
+             <div style="font-size:32px">🏆</div>
+             <h2 style="color:var(--orange);margin:4px 0">빙고 ${bingo.lineCount}줄 달성!</h2>
+             <div class="muted">우리 반이 빙고 ${TARGET_BINGO_LINES}줄을 완성했습니다.</div>
            </section>`
         : '';
+
+      const rosterStatusText = participation && participation.hasRoster
+        ? `전원 활동: ${participation.activeCount} / ${participation.totalCount}명`
+        : `빙고 ${bingo.lineCount} / ${TARGET_BINGO_LINES}줄`;
 
       const statusPanel = `
         <section class="panel">
           <div class="stats">
-            <span>🎯 빙고 라인 달성 현황</span>
-            <b>빙고 ${bingo.lineCount} / ${TARGET_BINGO_LINES}줄</b>
+            <span>🎯 빙고 라인 &amp; 전원 참여 현황</span>
+            <b>${rosterStatusText}</b>
           </div>
           <div class="bar"><i style="width:${Math.min(100, bingo.lineCount / TARGET_BINGO_LINES * 100)}%"></i></div>
           ${lineTags}
         </section>`;
 
-      return successBox + statusPanel;
+      return completeBox + successBox + statusPanel;
     }
 
     function renderStudent() {
@@ -770,6 +836,7 @@
       const done = missions.filter(m => m.photoData || m.freePassAt).length;
       const mySeatNo = getStudentSeatNo(state.user.studentNo);
       const bingo = evaluateBingo(missions);
+      const participation = evaluateAllStudentsParticipated(d.classNo, missions, d.logs, state.students);
       const isLogOpen = Boolean(d.logOpen);
 
       const myBroadcasts = state.broadcasts
@@ -790,7 +857,7 @@
           <button class="secondary fixed" onclick="window.logout()">로그아웃</button>
         </div>
         ${announcements ? `<section class="panel"><h3>📢 작전 지령</h3>${announcements}</section>` : ''}
-        ${renderBingoBanner(bingo)}
+        ${renderBingoBanner(bingo, participation)}
         <section class="panel">
           <div class="stats"><span>${d.classNo}반 전체 칸 채움 현황</span><b>${done} / ${totalCount}칸</b></div>
           <div class="bar"><i style="width:${done / totalCount * 100}%"></i></div>
@@ -851,20 +918,22 @@
       const totalCount = missions.length || TOTAL_SLOTS;
       const done = missions.filter(m => m.photoData || m.freePassAt).length;
       const bingo = evaluateBingo(missions);
+      const participation = evaluateAllStudentsParticipated(d.classNo, missions, d.logs, state.students);
       const isLogOpen = Boolean(d.logOpen);
 
       const classCards = Array.from({ length: 9 }, (_, i) => i + 1).map(cNo => {
-        const c = state.allClasses[cNo] || { classNo: cNo, theme: null, missions: [], logOpen: false };
+        const c = state.allClasses[cNo] || { classNo: cNo, theme: null, missions: [], logs: [], logOpen: false };
         const cTotal = (c.missions || []).length || TOTAL_SLOTS;
         const cDone = (c.missions || []).filter(m => m.photoData || m.freePassAt).length;
         const cBingo = evaluateBingo(c.missions || []);
+        const cPart = evaluateAllStudentsParticipated(cNo, c.missions || [], c.logs || [], state.students);
         return `
           <div class="class-card" style="${cNo === state.selectedClass ? 'border-color:var(--orange)' : ''}">
             <div class="class-head">
               <span>${cNo}반 ${c.theme ? '· ' + esc(c.theme.name) : '· 미배정'}</span>
               <span>
                 <span class="open-badge ${c.logOpen ? 'is-open' : 'is-closed'}">${c.logOpen ? '소감 오픈' : '소감 잠김'}</span>
-                ${cBingo.isSuccess ? '🏆 성공 · ' : ''}빙고 ${cBingo.lineCount}/${TARGET_BINGO_LINES}줄 (${cDone}/${cTotal}칸)
+                ${cPart.isComplete ? '🎖️ BINGO MISSION COMPLETE · ' : ''}빙고 ${cBingo.lineCount}/${TARGET_BINGO_LINES}줄 (${cDone}/${cTotal}칸)
               </span>
             </div>
             <div class="bar"><i style="width:${Math.min(100, cBingo.lineCount / TARGET_BINGO_LINES * 100)}%"></i></div>
@@ -928,11 +997,11 @@
         </div>
 
         <section class="panel">
-          <h2>학급 진행 현황 (1~9반 · 빙고 ${TARGET_BINGO_LINES}줄 달성 시 미션 성공)</h2>
+          <h2>학급 진행 현황 (1~9반 · 전 학생 활동 시 BINGO MISSION COMPLETE)</h2>
           ${classCards}
         </section>
 
-        ${renderBingoBanner(bingo)}
+        ${renderBingoBanner(bingo, participation)}
 
         <section class="panel">
           <div class="row">
@@ -944,7 +1013,7 @@
           <div class="grid-36-wrap" style="margin-top:12px">
             <div class="grid-36">${missions.map((m, idx) => missionCard(m, idx, bingo)).join('')}</div>
           </div>
-          <div class="small" style="margin-top:8px">사진이 등록된 칸을 누르면 사진과 학생이 작성한 설명을 볼 수 있습니다. 미완료 1~29번 칸은 자유패스로 완료 처리합니다.</div>
+          <div class="small" style="margin-top:8px">특별 미션은 3열/중앙에 배치되며, 사진이 등록된 칸을 누르면 사진과 학생이 작성한 설명을 볼 수 있습니다.</div>
         </section>
 
         <section class="panel">
@@ -1024,7 +1093,7 @@
             window.freePass(missionId);
           }
         } else if (isSpecial) {
-          toast('가운데 특별 미션은 자유패스를 적용할 수 없습니다.');
+          toast('특별 미션은 자유패스를 적용할 수 없습니다.');
         }
         return;
       }
@@ -1134,11 +1203,11 @@
         await updateDoc(classRef, { missions: nextMissions });
         window.closeSubmitModal();
 
-        const nextBingo = evaluateBingo(nextMissions);
-        if (nextBingo.isSuccess) {
-          toast(`🏆 빙고 ${nextBingo.lineCount}줄 완성! 미션 성공!`);
+        const part = evaluateAllStudentsParticipated(state.user.classNo, nextMissions, latest.logs || [], state.students);
+        if (part.isComplete) {
+          toast('🎖️ BINGO MISSION COMPLETE! 모든 학생이 활동에 참여했습니다!');
         } else {
-          toast(`사진과 설명이 반 친구들에게 공유되었습니다! (빙고 ${nextBingo.lineCount}/${TARGET_BINGO_LINES}줄)`);
+          toast('사진과 설명이 반 친구들에게 공유되었습니다!');
         }
       } catch (e) {
         toast(e.message);
@@ -1177,16 +1246,23 @@
 
       setBusy(true);
       try {
-        await updateDoc(doc(db, 'classes', String(state.user.classNo)), {
-          logs: arrayUnion({
-            studentNo,
-            name,
-            comment,
-            createdAt: formatNow()
-          })
-        });
+        const classRef = doc(db, 'classes', String(state.user.classNo));
+        const newEntry = {
+          studentNo,
+          name,
+          comment,
+          createdAt: formatNow()
+        };
+        await updateDoc(classRef, { logs: arrayUnion(newEntry) });
         commentInput.value = '';
-        toast('마무리 관람 소감 및 출석체크가 등록되었습니다!');
+
+        const updatedLogs = [...(state.classData.logs || []), newEntry];
+        const part = evaluateAllStudentsParticipated(state.user.classNo, state.classData.missions || [], updatedLogs, state.students);
+        if (part.isComplete) {
+          toast('🎖️ BINGO MISSION COMPLETE! 모든 학생이 활동에 참여했습니다!');
+        } else {
+          toast('마무리 관람 소감 및 출석체크가 등록되었습니다!');
+        }
       } catch (e) {
         toast(e.message);
       } finally {
@@ -1222,7 +1298,7 @@
     };
 
     window.shuffleClassBoard = async function (classNo) {
-      if (!confirm(`${classNo}반의 빙고판 배치를 랜덤으로 섞을까요? (특별 미션은 가운데 유지, 기존 사진·소감·테마 유지)`)) return;
+      if (!confirm(`${classNo}반의 빙고판 배치를 랜덤으로 섞을까요? (특별 미션 3열/중앙 유지, 기존 사진·소감·테마 유지)`)) return;
       setBusy(true);
       try {
         const classRef = doc(db, 'classes', String(classNo));
@@ -1295,7 +1371,7 @@
           missions: buildInitialMissions(Number(classNo)),
           logs: []
         });
-        toast(`${classNo}반을 새 랜덤 36칸 빙고판으로 초기화했습니다.`);
+        toast(`${classNo}반을 새 36칸 빙고판으로 초기화했습니다.`);
       } catch (e) {
         toast(e.message);
       } finally {
